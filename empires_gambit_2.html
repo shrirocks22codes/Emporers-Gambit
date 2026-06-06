@@ -1,0 +1,2476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Empire's Gambit II</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+:root{
+  --bg:#080705;--bg2:#0f0c08;--bg3:#181309;--bg4:#211a0d;
+  --gold:#c9a84c;--gold2:#e8c96a;--gold3:#f5e090;--gold-dim:#7a6530;--gold-dark:#3a2f10;
+  --red:#8b2020;--red2:#c43030;--red3:#ff5555;
+  --blue:#1a3a6b;--blue2:#2a5aab;--blue3:#4a8adb;
+  --green:#1a4a20;--green2:#2a7a30;--green3:#4aaa50;
+  --purple:#3a1a5a;--purple2:#6a3a9a;
+  --amber:#8b5a00;--amber2:#c08020;
+  --stone:#2a2218;--text:#d4c4a0;--text-dim:#7a6a50;--text-bright:#f0e8c0;
+  --border:#3a3020;--border2:#4a4030;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Crimson Text',serif;font-size:14px;height:100vh;overflow:hidden;user-select:none;}
+select{user-select:auto;-webkit-user-select:auto;}
+.screen{display:none;width:100vw;height:100vh;}
+.screen.active{display:flex;}
+
+/* ═══ TITLE ═══ */
+#title-screen{flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 25%,#1c1408 0%,#080705 65%);position:relative;overflow:hidden;}
+#title-screen::before{content:'';position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 59px,rgba(201,168,76,0.03) 60px),repeating-linear-gradient(90deg,transparent,transparent 59px,rgba(201,168,76,0.03) 60px);pointer-events:none;}
+.t-badge{font-family:'Cinzel',serif;font-size:10px;letter-spacing:7px;color:var(--gold-dim);text-transform:uppercase;margin-bottom:20px;animation:fiu .8s both;}
+.t-title{font-family:'Cinzel',serif;font-size:72px;font-weight:900;color:var(--gold2);text-shadow:0 0 80px rgba(201,168,76,.35),0 0 20px rgba(201,168,76,.15);letter-spacing:6px;line-height:1;animation:fiu .8s .15s both;}
+.t-sub{font-family:'Cinzel',serif;font-size:13px;color:var(--gold-dim);letter-spacing:10px;margin-top:10px;animation:fiu .8s .25s both;}
+.t-line{width:360px;height:1px;background:linear-gradient(90deg,transparent,var(--gold-dim),transparent);margin:28px auto;animation:fiu .8s .35s both;}
+.t-desc{max-width:520px;text-align:center;color:var(--text-dim);font-style:italic;line-height:1.8;font-size:15px;animation:fiu .8s .4s both;margin-bottom:36px;}
+.t-features{display:flex;gap:24px;margin-bottom:32px;animation:fiu .8s .5s both;}
+.t-feat{text-align:center;font-size:11px;color:var(--text-dim);letter-spacing:1px;}
+.t-feat-icon{font-size:22px;display:block;margin-bottom:4px;}
+.t-btn{font-family:'Cinzel',serif;font-size:13px;letter-spacing:5px;text-transform:uppercase;background:linear-gradient(135deg,#221800,#100c02);border:1px solid var(--gold-dim);color:var(--gold2);padding:15px 50px;cursor:pointer;transition:all .3s;animation:fiu .8s .6s both;position:relative;overflow:hidden;}
+.t-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(201,168,76,.08),transparent);opacity:0;transition:.3s;}
+.t-btn:hover{border-color:var(--gold2);box-shadow:0 0 30px rgba(201,168,76,.15);}
+.t-btn:hover::after{opacity:1;}
+.t-warn{margin-top:20px;font-size:11px;color:var(--red2);font-style:italic;animation:fiu .8s .7s both;}
+@keyframes fiu{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+
+/* ═══ GAME LAYOUT ═══ */
+#game-screen{flex-direction:row;height:100vh;}
+#left-panel{width:210px;min-width:210px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;}
+#map-area{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;}
+#right-panel{width:230px;min-width:230px;background:var(--bg2);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow-y:auto;}
+
+/* Panel pieces */
+.phead{font-family:'Cinzel',serif;font-size:10px;letter-spacing:3px;color:var(--gold-dim);text-transform:uppercase;padding:8px 10px 5px;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:1;}
+.empire-title{font-family:'Cinzel',serif;font-size:15px;color:var(--gold2);padding:8px 10px 2px;font-weight:600;}
+.empire-sub{font-size:11px;color:var(--text-dim);padding:0 10px 6px;border-bottom:1px solid var(--border);}
+
+/* Resources */
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px;}
+.res-card{background:var(--bg3);border:1px solid var(--border);padding:5px 7px;cursor:default;transition:border-color .2s;}
+.res-card.warn{border-color:var(--amber);}
+.res-card.crit{border-color:var(--red2);animation:pulse-r .9s infinite;}
+@keyframes pulse-r{0%,100%{border-color:var(--red2);}50%{border-color:#ff3333;box-shadow:0 0 6px rgba(255,50,50,.3);}}
+.res-ico{font-size:14px;line-height:1;}
+.res-nm{font-size:9px;color:var(--text-dim);letter-spacing:.5px;text-transform:uppercase;}
+.res-v{font-family:'Cinzel',serif;font-size:13px;color:var(--gold);font-weight:600;}
+.res-d{font-size:9px;}.res-d.p{color:var(--green3);}.res-d.n{color:var(--red2);}
+
+/* Bars */
+.bar-wrap{padding:6px 10px;}
+.bar-row{margin-bottom:5px;}
+.bar-lbl{font-size:10px;color:var(--text-dim);display:flex;justify-content:space-between;margin-bottom:2px;}
+.bar-bg{height:7px;background:var(--bg3);border:1px solid var(--border);overflow:hidden;}
+.bar-fill{height:100%;transition:width .4s,background .4s;}
+
+/* Tabs */
+.tab-bar{display:flex;border-bottom:1px solid var(--border);}
+.tab{flex:1;font-family:'Cinzel',serif;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:6px 2px;text-align:center;cursor:pointer;color:var(--text-dim);border-bottom:2px solid transparent;transition:all .2s;}
+.tab:hover{color:var(--gold);}
+.tab.active{color:var(--gold2);border-bottom-color:var(--gold);}
+.tab-content{display:none;padding:6px;flex:1;}
+.tab-content.active{display:block;}
+
+/* Tech */
+.tech-item{display:flex;align-items:center;gap:6px;padding:4px 6px;background:var(--bg3);border:1px solid var(--border);margin-bottom:3px;cursor:pointer;transition:all .2s;font-size:11px;}
+.tech-item.res{border-color:var(--green2);color:var(--text-dim);cursor:default;}
+.tech-item.avail{border-color:var(--gold-dim);color:var(--gold);}
+.tech-item.avail:hover{border-color:var(--gold2);background:var(--bg4);}
+.tech-item.lock{opacity:.4;cursor:not-allowed;}
+.tech-cost{font-size:9px;color:var(--text-dim);margin-left:auto;}
+
+/* Diplo */
+.faction-row{display:flex;align-items:center;gap:5px;padding:4px 6px;background:var(--bg3);border:1px solid var(--border);margin-bottom:3px;cursor:pointer;transition:all .2s;font-size:11px;}
+.faction-row:hover{border-color:var(--gold-dim);}
+.f-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.f-name{flex:1;font-size:10px;}
+.f-rel-bar{width:36px;height:4px;background:var(--bg);overflow:hidden;}
+.f-rel-fill{height:100%;transition:width .4s,background .4s;}
+.f-rel-txt{font-size:9px;width:36px;text-align:right;}
+
+/* Spy / Hero / Quest */
+.spy-item,.hero-item,.quest-item{padding:5px 8px;background:var(--bg3);border:1px solid var(--border);margin-bottom:3px;font-size:11px;cursor:pointer;transition:border-color .2s;}
+.spy-item:hover,.hero-item:hover,.quest-item:hover{border-color:var(--gold-dim);}
+.item-title{color:var(--gold);font-size:11px;font-family:'Cinzel',serif;}
+.item-sub{color:var(--text-dim);font-size:10px;}
+.item-tag{display:inline-block;font-size:9px;padding:1px 5px;border:1px solid var(--border);margin-top:2px;margin-right:2px;letter-spacing:.5px;}
+.tag-r{border-color:var(--red);color:var(--red2);}
+.tag-g{border-color:var(--green);color:var(--green3);}
+.tag-b{border-color:var(--blue);color:var(--blue3);}
+.tag-gold{border-color:var(--gold-dim);color:var(--gold);}
+
+/* Map toolbar */
+#map-toolbar{height:36px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 10px;gap:6px;flex-shrink:0;}
+.tbtn{font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;background:var(--bg3);border:1px solid var(--border);color:var(--text-dim);padding:3px 9px;cursor:pointer;transition:all .2s;text-transform:uppercase;}
+.tbtn:hover,.tbtn.active{border-color:var(--gold-dim);color:var(--gold);}
+.tb-sep{width:1px;height:20px;background:var(--border);margin:0 2px;}
+.tb-phase{margin-left:auto;font-family:'Cinzel',serif;font-size:10px;color:var(--gold);letter-spacing:2px;}
+.tb-turn{font-size:10px;color:var(--text-dim);margin-right:8px;}
+
+/* Canvas */
+#map-canvas-wrap{flex:1;position:relative;overflow:hidden;cursor:crosshair;}
+#map-canvas{display:block;}
+
+/* Mini-map */
+#minimap{position:absolute;bottom:8px;right:8px;background:rgba(8,7,5,.85);border:1px solid var(--border);cursor:pointer;}
+#minimap-canvas{display:block;}
+
+/* Right panel */
+.tile-name-r{font-family:'Cinzel',serif;font-size:13px;color:var(--gold2);padding:8px 10px 2px;}
+.tile-sub-r{font-size:11px;color:var(--text-dim);font-style:italic;padding:0 10px 6px;border-bottom:1px solid var(--border);}
+.tile-stats-r{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px;border-bottom:1px solid var(--border);}
+.tsr{font-size:10px;color:var(--text-dim);}.tsr span{color:var(--text);}
+
+/* Unit card */
+.unit-card{padding:8px 10px;border-bottom:1px solid var(--border);}
+.unit-hdr{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.unit-piece{font-size:30px;line-height:1;}
+.unit-nm{font-family:'Cinzel',serif;font-size:12px;color:var(--gold);}
+.unit-fac{font-size:10px;color:var(--text-dim);}
+.unit-hp-bar{height:5px;background:var(--bg3);border:1px solid var(--border);margin:3px 0;overflow:hidden;}
+.unit-hp-fill{height:100%;transition:width .3s;}
+.unit-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:4px;font-size:10px;}
+.usr{color:var(--text-dim);}.usr span{color:var(--text);}
+.abilities{margin-top:6px;display:flex;flex-wrap:wrap;gap:2px;}
+.abil{font-size:9px;padding:1px 5px;border:1px solid var(--border);color:var(--text-dim);}
+.xp-bar{height:4px;background:var(--bg3);border:1px solid var(--border);overflow:hidden;margin-top:3px;}
+.xp-fill{height:100%;background:var(--blue2);}
+
+/* Actions */
+.action-panel{padding:6px;}
+.abtn{display:block;width:100%;font-family:'Cinzel',serif;font-size:10px;letter-spacing:1.5px;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:6px 8px;cursor:pointer;transition:all .2s;text-align:left;text-transform:uppercase;margin-bottom:3px;}
+.abtn:hover:not(:disabled){border-color:var(--gold-dim);color:var(--gold);}
+.abtn:disabled{opacity:.35;cursor:not-allowed;}
+.abtn.danger{border-color:var(--red);color:var(--red2);}
+.abtn.danger:hover{border-color:var(--red2);color:#ff7777;}
+.abtn.good{border-color:var(--green);color:var(--green3);}
+.abtn.good:hover{border-color:var(--green2);}
+
+/* Log */
+#event-log{flex:1;overflow-y:auto;padding:5px;}
+.log-e{font-size:10px;padding:2px 0;border-bottom:1px solid rgba(58,48,32,.3);color:var(--text-dim);line-height:1.35;}
+.log-e.imp{color:var(--text);}
+.log-e.dan{color:var(--red2);}
+.log-e.goo{color:var(--green3);}
+.log-e.gld{color:var(--gold);}
+.log-e.pur{color:#b088ee;}
+.log-turn{font-family:'Cinzel',serif;font-size:9px;color:var(--gold-dark);display:block;margin-top:3px;}
+
+/* End turn */
+#eot-btn{margin:8px;font-family:'Cinzel',serif;font-size:12px;letter-spacing:3px;background:linear-gradient(135deg,#1a1205,#0c0902);border:1px solid var(--gold-dim);color:var(--gold2);padding:10px;cursor:pointer;transition:all .3s;text-transform:uppercase;}
+#eot-btn:hover{border-color:var(--gold2);box-shadow:0 0 20px rgba(201,168,76,.1);}
+#eot-btn:disabled{opacity:.3;cursor:not-allowed;}
+.eot-sub{font-size:9px;color:var(--text-dim);text-align:center;letter-spacing:1px;margin-bottom:5px;}
+
+/* ═══ MODAL ═══ */
+#modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:100;align-items:center;justify-content:center;}
+#modal-ov.show{display:flex;}
+#modal{background:var(--bg2);border:1px solid var(--gold-dim);max-width:520px;width:92%;padding:22px;max-height:85vh;overflow-y:auto;}
+.modal-title{font-family:'Cinzel',serif;font-size:19px;color:var(--gold2);margin-bottom:6px;}
+.modal-body{color:var(--text);line-height:1.7;font-size:13px;margin-bottom:14px;white-space:pre-wrap;}
+.modal-choices{display:flex;flex-direction:column;gap:7px;}
+.mchoice{background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:9px 12px;cursor:pointer;font-size:12px;transition:all .2s;text-align:left;font-family:'Crimson Text',serif;}
+.mchoice:hover{border-color:var(--gold-dim);color:var(--gold);}
+.mchoice .ce{font-size:10px;color:var(--text-dim);font-style:italic;margin-top:2px;}
+
+/* ═══ BATTLE SCREEN ═══ */
+#battle-ov{display:none;position:fixed;inset:0;background:rgba(4,3,2,.95);z-index:200;flex-direction:column;align-items:center;justify-content:center;}
+#battle-ov.show{display:flex;}
+.battle-banner{font-family:'Cinzel',serif;font-size:22px;color:var(--red2);letter-spacing:8px;text-shadow:0 0 40px rgba(196,48,48,.4);margin-bottom:6px;}
+.battle-subtitle{font-size:11px;color:var(--text-dim);letter-spacing:3px;margin-bottom:20px;}
+.battle-layout{display:flex;gap:24px;align-items:flex-start;}
+.battle-side{width:160px;}
+.battle-side-title{font-family:'Cinzel',serif;font-size:11px;letter-spacing:2px;color:var(--gold-dim);text-align:center;margin-bottom:8px;}
+.battle-piece-list{display:flex;flex-direction:column;gap:3px;}
+.bpl-row{display:flex;align-items:center;gap:6px;padding:3px 6px;background:var(--bg3);border:1px solid var(--border);font-size:11px;}
+.bpl-sym{font-size:16px;}
+.bpl-name{flex:1;font-size:10px;color:var(--text-dim);}
+.bpl-hp{font-size:9px;color:var(--green3);}
+.bpl-hp.low{color:var(--red2);}
+#chess-wrap{display:flex;flex-direction:column;align-items:center;}
+#chess-board{display:grid;grid-template-columns:repeat(8,58px);grid-template-rows:repeat(8,58px);border:2px solid var(--gold-dim);box-shadow:0 0 60px rgba(0,0,0,.9),0 0 20px rgba(196,48,48,.1);}
+.rank-labels{display:grid;grid-template-rows:repeat(8,58px);margin-right:4px;}
+.file-labels{display:grid;grid-template-columns:repeat(8,58px);margin-top:3px;}
+.board-label{font-family:'Cinzel',serif;font-size:9px;color:var(--gold-dim);display:flex;align-items:center;justify-content:center;}
+.cc{width:58px;height:58px;display:flex;align-items:center;justify-content:center;font-size:32px;cursor:pointer;position:relative;transition:filter .12s;}
+.cc.lt{background:#c8a87a;}
+.cc.dk{background:#5c3c1c;}
+.cc:hover{filter:brightness(1.25);}
+.cc.sel{outline:3px solid var(--gold2);outline-offset:-3px;z-index:2;}
+.cc.vm{background:rgba(40,180,70,.55)!important;}
+.cc.vc{background:rgba(180,40,40,.6)!important;}
+.cc.in-check{background:rgba(255,0,0,.35)!important;}
+.cc.last-from{box-shadow:inset 0 0 0 3px rgba(201,168,76,.4);}
+.cc.last-to{box-shadow:inset 0 0 0 3px rgba(201,168,76,.6);}
+.cc .piece-sym{pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.7);}
+.cc .cap-mark{position:absolute;width:18px;height:18px;border-radius:50%;border:2px solid rgba(180,40,40,.8);pointer-events:none;}
+.battle-meta{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:14px;}
+#battle-status{font-size:12px;color:var(--text-dim);font-style:italic;min-height:18px;text-align:center;max-width:480px;}
+.battle-btns{display:flex;gap:10px;}
+.bbtn{font-family:'Cinzel',serif;font-size:10px;letter-spacing:2px;background:var(--bg3);border:1px solid var(--gold-dim);color:var(--gold);padding:8px 22px;cursor:pointer;transition:all .2s;}
+.bbtn:hover{border-color:var(--gold2);}
+.bbtn.red{border-color:var(--red);color:var(--red2);}
+.bbtn.red:hover{border-color:var(--red2);}
+#promotion-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:300;align-items:center;justify-content:center;}
+#promotion-modal.show{display:flex;}
+.promo-box{background:var(--bg2);border:1px solid var(--gold-dim);padding:20px;text-align:center;}
+.promo-title{font-family:'Cinzel',serif;font-size:16px;color:var(--gold2);margin-bottom:14px;}
+.promo-choices{display:flex;gap:12px;justify-content:center;}
+.promo-piece{font-size:36px;cursor:pointer;padding:10px;background:var(--bg3);border:1px solid var(--border);transition:all .2s;width:64px;height:64px;display:flex;align-items:center;justify-content:center;}
+.promo-piece:hover{border-color:var(--gold2);background:var(--bg4);}
+
+/* Notification */
+#notif{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-50px);background:var(--bg2);border:1px solid var(--gold-dim);padding:8px 18px;font-family:'Cinzel',serif;font-size:12px;color:var(--gold2);z-index:400;transition:transform .35s,opacity .35s;opacity:0;pointer-events:none;letter-spacing:2px;box-shadow:0 4px 20px rgba(0,0,0,.6);}
+#notif.show{transform:translateX(-50%) translateY(0);opacity:1;}
+#notif.danger{border-color:var(--red2);color:var(--red2);}
+#notif.good{border-color:var(--green2);color:var(--green3);}
+#notif.purple{border-color:var(--purple2);color:#cc88ff;}
+
+/* Siege/weather/season overlays on canvas */
+.season-badge{position:absolute;top:8px;left:8px;background:rgba(8,7,5,.8);border:1px solid var(--border);padding:4px 10px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;color:var(--gold-dim);pointer-events:none;}
+.weather-badge{position:absolute;top:8px;left:100px;background:rgba(8,7,5,.8);border:1px solid var(--border);padding:4px 10px;font-family:'Cinzel',serif;font-size:9px;letter-spacing:2px;color:var(--blue3);pointer-events:none;}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border);}
+</style>
+</head>
+<body>
+
+<!-- ═══ TITLE ═══ -->
+<div id="title-screen" class="screen active">
+  <div class="t-badge">♔ The Grand Strategy ♔</div>
+  <div class="t-title">Empire's<br>Gambit</div>
+  <div class="t-sub">Chronicle II</div>
+  <div class="t-line"></div>
+  <div class="t-desc">Raise an empire. Master seven resources. Forge alliances or shatter them.<br>When armies meet, victory is decided on a chess board — and if your King falls, everything falls with him.</div>
+  <div class="t-features">
+    <div class="t-feat"><span class="t-feat-icon">♟</span>Chess Battles</div>
+    <div class="t-feat"><span class="t-feat-icon">🗺</span>20×14 Map</div>
+    <div class="t-feat"><span class="t-feat-icon">⚗</span>Tech Tree</div>
+    <div class="t-feat"><span class="t-feat-icon">🕵</span>Spy Network</div>
+    <div class="t-feat"><span class="t-feat-icon">⚔</span>Heroes</div>
+    <div class="t-feat"><span class="t-feat-icon">📜</span>Quests</div>
+    <div class="t-feat"><span class="t-feat-icon">🌦</span>Seasons</div>
+  </div>
+  <div style="margin-bottom:14px;display:flex;gap:10px;align-items:center;justify-content:center;">
+    <div style="text-align:left;font-size:12px;color:var(--text-dim);">
+      <div style="margin-bottom:6px;">Map Size</div>
+      <select id="map-size" style="background:var(--bg3);color:var(--text);border:1px solid var(--border);padding:6px;">
+        <option value="20x14">Standard 20×14</option>
+        <option value="12x8">Small 12×8</option>
+        <option value="30x20">Large 30×20</option>
+        <option value="random">Random Size</option>
+        <option value="endless">Endless (very large)</option>
+      </select>
+    </div>
+    <div style="text-align:left;font-size:12px;color:var(--text-dim);">
+      <div style="margin-bottom:6px;">Battle AI ELO</div>
+      <select id="bot-elo" style="background:var(--bg3);color:var(--text);border:1px solid var(--border);padding:6px;">
+        <option value="800">Easy (800)</option>
+        <option value="1000">Intermediate (1000)</option>
+        <option value="1200" selected>Normal (1200)</option>
+        <option value="1600">Hard (1600)</option>
+        <option value="2000">Expert (2000)</option>
+      </select>
+    </div>
+  </div>
+  <button class="t-btn" onclick="startGame()">Begin Campaign</button>
+  <div class="t-warn">⚠ One mistake cascades into ruin. Choose every action with care.</div>
+</div>
+
+<!-- ═══ GAME ═══ -->
+<div id="game-screen" class="screen">
+  <!-- LEFT -->
+  <div id="left-panel">
+    <div class="empire-title" id="empire-name">Iron Throne</div>
+    <div class="empire-sub" id="empire-sub">Turn 1 · Spring · Fair</div>
+    <div class="phead">Resources</div>
+    <div class="res-grid" id="res-grid"></div>
+    <div class="bar-wrap">
+      <div class="bar-row"><div class="bar-lbl"><span>⚖ Stability</span><span id="sv">80</span></div><div class="bar-bg"><div class="bar-fill" id="sf"></div></div></div>
+      <div class="bar-row"><div class="bar-lbl"><span>⚔ Morale</span><span id="mv">75</span></div><div class="bar-bg"><div class="bar-fill" id="mf"></div></div></div>
+      <div class="bar-row"><div class="bar-lbl"><span>🌟 Prestige</span><span id="pv">0</span></div><div class="bar-bg"><div class="bar-fill" id="pf" style="background:var(--purple2)"></div></div></div>
+      <div class="bar-row"><div class="bar-lbl"><span>⚡ Actions</span><span id="av">5</span></div><div class="bar-bg"><div class="bar-fill" id="af" style="background:var(--amber2)"></div></div></div>
+    </div>
+    <!-- Tabs -->
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab('tech', this)">Tech</div>
+      <div class="tab" onclick="switchTab('diplo', this)">Diplo</div>
+      <div class="tab" onclick="switchTab('spies', this)">Spies</div>
+      <div class="tab" onclick="switchTab('heroes', this)">Heroes</div>
+    </div>
+    <div id="tab-tech" class="tab-content active"></div>
+    <div id="tab-diplo" class="tab-content"></div>
+    <div id="tab-spies" class="tab-content"></div>
+    <div id="tab-heroes" class="tab-content"></div>
+  </div>
+
+  <!-- CENTER -->
+  <div id="map-area">
+    <div id="map-toolbar">
+      <button class="tbtn active" id="btn-move" onclick="setMode('move')">Move</button>
+      <button class="tbtn" id="btn-build" onclick="setMode('build')">Build</button>
+      <button class="tbtn" id="btn-recruit" onclick="setMode('recruit')">Recruit</button>
+      <button class="tbtn" id="btn-trade" onclick="setMode('trade')">Trade</button>
+      <button class="tbtn" id="btn-magic" onclick="setMode('magic')">Spells</button>
+      <div class="tb-sep"></div>
+      <span class="tb-turn" id="phase-lbl">ECONOMIC PHASE</span>
+      <div class="tb-phase" id="season-lbl">SPRING</div>
+    </div>
+    <div id="map-canvas-wrap">
+      <canvas id="map-canvas"></canvas>
+      <div class="season-badge" id="season-badge">🌸 SPRING</div>
+      <div class="weather-badge" id="weather-badge">☀ FAIR</div>
+      <div id="minimap"><canvas id="minimap-canvas" width="120" height="84"></canvas></div>
+    </div>
+    <div class="eot-sub" id="eot-sub">5 actions remaining</div>
+    <button id="eot-btn" onclick="endTurn()">End Turn ▶</button>
+  </div>
+
+  <!-- RIGHT -->
+  <div id="right-panel">
+    <div class="phead">Selected</div>
+    <div class="tile-name-r" id="t-name">No Selection</div>
+    <div class="tile-sub-r" id="t-sub">Click a tile to inspect</div>
+    <div class="tile-stats-r" id="t-stats"></div>
+    <div class="phead">Unit</div>
+    <div id="unit-card"></div>
+    <div class="phead">Quests</div>
+    <div id="quest-panel" style="padding:5px;"></div>
+    <div class="phead">Actions</div>
+    <div class="action-panel" id="act-panel"></div>
+    <div class="phead">Chronicle</div>
+    <div id="event-log"></div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-ov">
+  <div id="modal">
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-choices" id="modal-choices"></div>
+  </div>
+</div>
+
+<!-- BATTLE -->
+<div id="battle-ov">
+  <div class="battle-banner">⚔ BATTLE ⚔</div>
+  <div class="battle-subtitle" id="battle-subtitle">FIELD OF CONFLICT</div>
+  <div class="battle-layout">
+    <div class="battle-side">
+      <div class="battle-side-title">YOUR FORCES</div>
+      <div class="battle-piece-list" id="bp-white"></div>
+    </div>
+    <div id="chess-wrap">
+      <div style="display:flex;align-items:flex-start;">
+        <div class="rank-labels" id="rank-labels"></div>
+        <div style="display:flex;flex-direction:column;">
+          <div id="chess-board"></div>
+          <div class="file-labels" id="file-labels"></div>
+        </div>
+      </div>
+    </div>
+    <div class="battle-side">
+      <div class="battle-side-title">ENEMY FORCES</div>
+      <div class="battle-piece-list" id="bp-black"></div>
+    </div>
+  </div>
+  <div class="battle-meta">
+    <div id="battle-status">Select your piece to move</div>
+    <div class="battle-btns">
+      <button class="bbtn" onclick="offerSurrender()">Offer Surrender</button>
+      <button class="bbtn red" onclick="retreatBattle()">Retreat (−30% HP)</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pawn Promotion Modal -->
+<div id="promotion-modal">
+  <div class="promo-box">
+    <div class="promo-title">♛ Pawn Promotion</div>
+    <div class="promo-choices">
+      <div class="promo-piece" title="Queen" onclick="promotePawn('Q')">♕</div>
+      <div class="promo-piece" title="Rook" onclick="promotePawn('R')">♖</div>
+      <div class="promo-piece" title="Bishop" onclick="promotePawn('B')">♗</div>
+      <div class="promo-piece" title="Knight" onclick="promotePawn('N')">♘</div>
+    </div>
+  </div>
+</div>
+
+<!-- Notify -->
+<div id="notif"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  CONSTANTS & DATA
+// ═══════════════════════════════════════════════════
+// Map size is adjustable from the title screen; defaults follow previous values
+let COLS=20,ROWS=14,CELL=50;
+
+function switchTab(tabId, clickedTabEl) {
+  // Hide all tab contents
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  // Show the matching selected content
+  const targetContent = document.getElementById('tab-' + tabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  // Remove highlight styling from previous tab headers
+  if (clickedTabEl) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    clickedTabEl.classList.add('active');
+  }
+}
+
+function switchTab(tabId, clickedTabEl) {
+  // Hide all tab contents
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  // Show the matching selected content
+  const targetContent = document.getElementById('tab-' + tabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  // Remove highlight styling from previous tab headers
+  if (clickedTabEl) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    clickedTabEl.classList.add('active');
+  }
+}
+
+function switchTab(tabId, clickedTabEl) {
+  // Hide all tab contents
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  // Show the matching selected content
+  const targetContent = document.getElementById('tab-' + tabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  // Remove highlight styling from previous tab headers
+  if (clickedTabEl) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    clickedTabEl.classList.add('active');
+  }
+}
+
+function switchTab(tabId, clickedTabEl) {
+  // Hide all tab contents
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  // Show the matching selected content
+  const targetContent = document.getElementById('tab-' + tabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  // Remove highlight styling from previous tab headers
+  if (clickedTabEl) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    clickedTabEl.classList.add('active');
+  }
+}
+
+function switchTab(tabId, clickedTabEl) {
+  // Hide all tab contents
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  // Show the matching selected content
+  const targetContent = document.getElementById('tab-' + tabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  // Remove highlight styling from previous tab headers
+  if (clickedTabEl) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    clickedTabEl.classList.add('active');
+  }
+}
+
+function switchTab(tabId, clickedTabEl) {
+  // Hide all tab contents
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  // Show the matching selected content
+  const targetContent = document.getElementById('tab-' + tabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  // Remove highlight styling from previous tab headers
+  if (clickedTabEl) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    clickedTabEl.classList.add('active');
+  }
+}
+
+function switchTab(tabId, clickedTabEl) {
+  // Hide all tab contents
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  // Show the matching selected content
+  const targetContent = document.getElementById('tab-' + tabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  // Remove highlight styling from previous tab headers
+  if (clickedTabEl) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    clickedTabEl.classList.add('active');
+  }
+}
+
+function switchTab(tabId, clickedTabEl) {
+  // Hide all tab contents
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  // Show the matching selected content
+  const targetContent = document.getElementById('tab-' + tabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  // Remove highlight styling from previous tab headers
+  if (clickedTabEl) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    clickedTabEl.classList.add('active');
+  }
+}
+
+const T={PLAINS:0,FOREST:1,MOUNTAIN:2,WATER:3,CITY:4,MINE:5,FARM:6,RUIN:7,FORTRESS:8,MARSH:9,VOLCANO:10,CAPITAL:11};
+const TD={
+  0:{n:'Plains',  ic:'🌾',col:'#4a6a2a',dk:'#3a5a1a',prod:{food:2,gold:1},       mv:1,def:0,desc:'Open land, easy movement'},
+  1:{n:'Forest',  ic:'🌲',col:'#2a4a18',dk:'#1a3a0a',prod:{food:1,wood:3},       mv:2,def:2,desc:'Dense woodland, good defense'},
+  2:{n:'Mountain',ic:'⛰', col:'#5a5040',dk:'#4a4030',prod:{stone:2,iron:2},      mv:3,def:4,desc:'Impassable peaks, rich in ore'},
+  3:{n:'Water',   ic:'🌊',col:'#1a3a5a',dk:'#0a2a4a',prod:{food:1},              mv:99,def:0,desc:'Cannot be traversed by land'},
+  4:{n:'City',    ic:'🏰',col:'#8a7050',dk:'#7a6040',prod:{gold:4,food:2,pop:1}, mv:1,def:3,desc:'Population center, generates tax'},
+  5:{n:'Mine',    ic:'⛏', col:'#5a4030',dk:'#4a3020',prod:{iron:3,gold:2,stone:1},mv:1,def:1,desc:'Rich ore deposits'},
+  6:{n:'Farm',    ic:'🌻',col:'#6a7a28',dk:'#5a6a18',prod:{food:5},              mv:1,def:0,desc:'Fertile fields, vital for food'},
+  7:{n:'Ruin',    ic:'🏚',col:'#4a3a28',dk:'#3a2a18',prod:{gold:1},              mv:1,def:1,desc:'Ancient ruins hold forgotten riches'},
+  8:{n:'Fortress',ic:'🏯',col:'#6a5a40',dk:'#5a4a30',prod:{},                   mv:1,def:6,desc:'Military stronghold, high defense'},
+  9:{n:'Marsh',   ic:'🌿',col:'#3a5a38',dk:'#2a4a28',prod:{food:1,wood:1},       mv:2,def:1,desc:'Treacherous wetlands'},
+ 10:{n:'Volcano', ic:'🌋',col:'#6a2a10',dk:'#5a1a00',prod:{iron:4,stone:3},      mv:3,def:2,desc:'Dangerous but rich in minerals'},
+ 11:{n:'Capital', ic:'👑',col:'#9a8060',dk:'#8a7050',prod:{gold:6,food:3,pop:2,science:2},mv:1,def:5,desc:'Your imperial capital'},
+};
+
+const FACTIONS=[
+  {id:0,n:'Iron Throne',  col:'#c9a84c',flag:'👑',isPlayer:true},
+  {id:1,n:'Crimson Pact', col:'#c43030',flag:'🔴'},
+  {id:2,n:'Azure League', col:'#2a5aab',flag:'🔵'},
+  {id:3,n:'Verdant Order',col:'#2a7a30',flag:'🟢'},
+  {id:4,n:'Shadow Cult',  col:'#6a3a9a',flag:'🟣'},
+];
+
+const PT={
+  K:{n:'King',   ws:'♔',bs:'♚',hp:120,atk:9, def:7, mv:1,special:'Royal Command',abil:['All units +1 ATK nearby','Lost = game over'],xpNext:0},
+  Q:{n:'Queen',  ws:'♕',bs:'♛',hp:90, atk:14,def:5, mv:8,special:'Omnidirectional',abil:['Any direction','Deadliest on board'],xpNext:100},
+  R:{n:'Rook',   ws:'♖',bs:'♜',hp:100,atk:11,def:9, mv:7,special:'Siege Master',abil:['Ignores fortress walls','Devastating vs cities'],xpNext:80},
+  B:{n:'Bishop', ws:'♗',bs:'♝',hp:80, atk:9, def:4, mv:7,special:'Diagonal',abil:['Diagonal movement','+2 ATK in forest'],xpNext:70},
+  N:{n:'Knight', ws:'♘',bs:'♞',hp:85, atk:10,def:6, mv:2,special:'L-Leap',abil:['Jumps over units','Cannot be blocked'],xpNext:60},
+  P:{n:'Pawn',   ws:'♙',bs:'♟',hp:55, atk:5, def:3, mv:1,special:'Promotion',abil:['Promotes at enemy capital','Strength in numbers'],xpNext:40},
+};
+
+const TECHS=[
+  {id:'iron',     n:'Iron Working',  sc:8, eff:'Units +2 ATK',           req:[],    cat:'mil'},
+  {id:'agri',     n:'Agriculture',   sc:6, eff:'Farms +3 Food/turn',      req:[],    cat:'eco'},
+  {id:'masonry',  n:'Masonry',       sc:7, eff:'Fortress DEF +2',         req:[],    cat:'mil'},
+  {id:'trade',    n:'Trade Routes',  sc:10,eff:'Cities +3 Gold/turn',     req:['iron','agri'],cat:'eco'},
+  {id:'steel',    n:'Steel Forging', sc:14,eff:'Units +3 ATK +1 DEF',     req:['iron'],cat:'mil'},
+  {id:'logistics',n:'Logistics',     sc:10,eff:'Units move +1',           req:['agri'],cat:'mil'},
+  {id:'spycraft', n:'Spycraft',      sc:12,eff:'Unlock Spy Network',      req:[],    cat:'spy'},
+  {id:'alchemy',  n:'Alchemy',       sc:15,eff:'Unlock Spellcasting',     req:['masonry'],cat:'mag'},
+  {id:'cavalry',  n:'Cavalry',       sc:12,eff:'Knights +2 ATK +1 move',  req:['steel'],cat:'mil'},
+  {id:'banking',  n:'Banking',       sc:16,eff:'Gold +5/turn base',       req:['trade'],cat:'eco'},
+  {id:'engineering',n:'Engineering', sc:18,eff:'Build in 1 action',       req:['masonry','logistics'],cat:'eco'},
+  {id:'necromancy',n:'Necromancy',   sc:25,eff:'Revive fallen units',     req:['alchemy'],cat:'mag'},
+  {id:'diplomacy',n:'Diplomacy',     sc:10,eff:'Relation bonus +15 all',  req:[],    cat:'eco'},
+  {id:'siege',    n:'Siege Warfare', sc:20,eff:'Rooks ignore all walls',  req:['engineering','steel'],cat:'mil'},
+  {id:'astronomy',n:'Astronomy',     sc:15,eff:'See all fog of war',      req:['alchemy'],cat:'mag'},
+];
+
+const SPELLS=[
+  {id:'fireball',n:'Fireball',  cost:{mana:3},eff:'Deal 30 damage to enemy unit',icon:'🔥'},
+  {id:'shield',  n:'Iron Ward', cost:{mana:2},eff:'Unit gains +20 max HP (permanent)',icon:'🛡'},
+  {id:'fog',     n:'Fog of War',cost:{mana:4},eff:'Enemy units can\'t move next turn',icon:'🌫'},
+  {id:'gold',    n:'Midas Touch',cost:{mana:5},eff:'Convert any tile to Mine',icon:'✨'},
+  {id:'rally',   n:'Battle Cry',cost:{mana:3},eff:'All units +15 HP, +5 morale',icon:'📯'},
+  {id:'plague',  n:'Dark Plague',cost:{mana:6},eff:'Enemy faction loses 20 HP all units',icon:'☠'},
+];
+
+const SEASONS=['Spring','Summer','Autumn','Winter'];
+const SEASON_ICONS=['🌸','☀','🍂','❄'];
+const WEATHER=['Fair','Rainy','Stormy','Foggy','Drought','Blizzard'];
+const WEATHER_ICONS=['☀','🌧','⛈','🌫','🌵','🌨'];
+
+const EVENTS=[
+  {t:'Famine Strikes',b:'Drought ravages your eastern farmlands. Granaries are emptying fast.',cs:[
+    {tx:'Open reserves (−20 food, +10 stability)',ef:'Costs food, gains stability',fn:s=>{s.res.food=Math.max(0,s.res.food-20);s.stability=Math.min(100,s.stability+10);}},
+    {tx:'Ration strictly (−15 morale)',ef:'Morale hit, no food spent',fn:s=>{s.morale-=15;}},
+    {tx:'Do nothing (−25 stability)',ef:'Serious long-term damage',fn:s=>{s.stability-=25;}},
+  ]},
+  {t:'Mercenary Offer',b:'Veteran swords are available — for a price.',cs:[
+    {tx:'Hire full company (−35 gold, +2 Knights)',ef:'Expensive but powerful',fn:s=>{if(s.res.gold>=35){s.res.gold-=35;spawnMercs();}else notify('Not enough gold!','danger');}},
+    {tx:'Hire one knight (−18 gold)',ef:'Single powerful unit',fn:s=>{if(s.res.gold>=18){s.res.gold-=18;spawnMerc();}else notify('Not enough gold!','danger');}},
+    {tx:'Decline',ef:'No cost',fn:s=>{}},
+  ]},
+  {t:'Plague Outbreak',b:'Disease spreads through your cities. Physicians demand resources.',cs:[
+    {tx:'Fund medicine (−15 gold, −8 science)',ef:'Costs resources, contains spread',fn:s=>{s.res.gold=Math.max(0,s.res.gold-15);s.res.science=Math.max(0,s.res.science-8);}},
+    {tx:'Quarantine ruthlessly (−20 morale, −5 pop)',ef:'Harsh but effective',fn:s=>{s.morale-=20;s.population=Math.max(1,s.population-5);}},
+    {tx:'Do nothing (−15 pop, −15 stability)',ef:'Devastating',fn:s=>{s.population=Math.max(1,s.population-15);s.stability-=15;}},
+  ]},
+  {t:'Noble Conspiracy',b:'Intelligence reports a powerful lord plots against your throne. Evidence is circumstantial.',cs:[
+    {tx:'Execute publicly (−10 all relations, +10 stability)',ef:'Brutal but effective',fn:s=>{s.relations=s.relations.map((r,i)=>i===0?r:Math.max(-100,r-10));s.stability+=10;}},
+    {tx:'Imprison & investigate (−15 gold)',ef:'Cautious approach',fn:s=>{s.res.gold=Math.max(0,s.res.gold-15);s.stability-=5;}},
+    {tx:'Pardon publicly (+8 morale, −12 stability)',ef:'Popular but risky',fn:s=>{s.morale+=8;s.stability-=12;}},
+  ]},
+  {t:'Ancient Ruins Discovered',b:'Explorers uncover a vast underground vault. Strange energies emanate.',cs:[
+    {tx:'Excavate (−5 morale from superstition, +22 science)',ef:'Scientific windfall',fn:s=>{s.morale-=5;s.res.science+=22;}},
+    {tx:'Loot (+28 gold, destroy site)',ef:'Immediate profit',fn:s=>{s.res.gold+=28;}},
+    {tx:'Seal & guard (+8 stability, +8 morale)',ef:'Safe and stable',fn:s=>{s.stability+=8;s.morale+=8;}},
+    {tx:'Research mana (+5 mana capacity)',ef:'Magical boost',fn:s=>{s.manaMax+=5;s.mana=Math.min(s.manaMax,s.mana+5);}},
+  ]},
+  {t:'Dragon Sighting',b:'A great dragon circles your northern fortress. The people are terrified.',cs:[
+    {tx:'Hunt it (−20 gold, −10 morale, +40 prestige)',ef:'Dangerous glory',fn:s=>{s.res.gold=Math.max(0,s.res.gold-20);s.morale-=10;s.prestige+=40;}},
+    {tx:'Offer tribute (−30 gold)',ef:'Buy peace',fn:s=>{s.res.gold=Math.max(0,s.res.gold-30);s.morale+=5;}},
+    {tx:'Evacuate the region (−15 stability)',ef:'Avoid conflict',fn:s=>{s.stability-=15;s.morale-=5;}},
+  ]},
+  {t:'Comet Appears',b:'A blazing comet crosses the sky. Seers argue furiously about its meaning.',cs:[
+    {tx:'Declare it a divine omen (+15 stability, +10 morale)',ef:'Use for propaganda',fn:s=>{s.stability+=15;s.morale+=10;}},
+    {tx:'Ignore it (no effect)',ef:'Rational choice',fn:s=>{}},
+    {tx:'Fear it publicly (−15 stability)',ef:'Panic spreads',fn:s=>{s.stability-=15;s.morale-=10;}},
+  ]},
+  {t:'Trade Convoy Attacked',b:'Raiders ambushed your merchant caravan on the eastern road.',cs:[
+    {tx:'Send military escort (−20 gold, secure route)',ef:'Costly but reliable',fn:s=>{s.res.gold=Math.max(0,s.res.gold-20);}},
+    {tx:'Reroute (−8 iron this turn)',ef:'Less efficient',fn:s=>{s.res.iron=Math.max(0,s.res.iron-8);}},
+    {tx:'Let it go (−18 gold lost)',ef:'Accept the loss',fn:s=>{s.res.gold=Math.max(0,s.res.gold-18);}},
+  ]},
+  {t:'Harvest Festival',b:'Bountiful harvests bring your people together in celebration.',cs:[
+    {tx:'Fund grand feast (−15 gold, +20 morale, +10 stability)',ef:'Expensive celebration',fn:s=>{s.res.gold=Math.max(0,s.res.gold-15);s.morale+=20;s.stability+=10;}},
+    {tx:'Modest celebration (−5 gold, +10 morale)',ef:'Balanced',fn:s=>{s.res.gold=Math.max(0,s.res.gold-5);s.morale+=10;}},
+    {tx:'Work through it (no celebration, +5 food)',ef:'Pragmatic',fn:s=>{s.res.food+=5;}},
+  ]},
+  {t:'Rebel Province',b:'A border province declares independence! They have raised militias.',cs:[
+    {tx:'Crush with force (send army, −10 morale)',ef:'Military solution',fn:s=>{s.morale-=10;s.stability+=5;}},
+    {tx:'Negotiate (−20 gold, +15 stability)',ef:'Political solution',fn:s=>{s.res.gold=Math.max(0,s.res.gold-20);s.stability+=15;}},
+    {tx:'Let them go (lose border tiles)',ef:'Lose territory',fn:s=>{s.stability-=10;loseBorderTile();}},
+  ]},
+];
+
+const QUESTS=[
+  {id:'q_conquer',t:'First Blood',d:'Capture an enemy city',done:false,check:()=>capturedCities>0,rew:()=>{G.res.gold+=30;G.prestige+=20;addLog('Quest: First Blood complete! +30 Gold, +20 Prestige','pur');}},
+  {id:'q_tech3',t:'Scholar\'s Path',d:'Research 3 technologies',done:false,check:()=>G.techs.filter(t=>t.researched).length>=3,rew:()=>{G.res.science+=25;addLog('Quest: Scholar\'s Path complete! +25 Science','pur');}},
+  {id:'q_pop',t:'Growing Empire',d:'Reach 40 population',done:false,check:()=>G.population>=40,rew:()=>{G.stability+=15;addLog('Quest: Growing Empire complete! +15 Stability','pur');}},
+  {id:'q_gold',t:'Golden Age',d:'Accumulate 100 gold',done:false,check:()=>G.res.gold>=100,rew:()=>{G.morale+=20;G.prestige+=15;addLog('Quest: Golden Age complete! +20 Morale +15 Prestige','pur');}},
+  {id:'q_stab',t:'Iron Fist',d:'Maintain stability above 90 for 3 turns',done:false,check:()=>G.stabTurns>=3,rew:()=>{G.res.gold+=40;addLog('Quest: Iron Fist complete! +40 Gold','pur');}},
+  {id:'q_hero',t:'Legend Rises',d:'Level up a hero unit',done:false,check:()=>units.some(u=>u.faction===0&&u.isHero&&u.xp>=u.xpNext),rew:()=>{G.prestige+=30;addLog('Quest: Legend Rises! +30 Prestige','pur');}},
+  {id:'q_spell',t:'Arcane Power',d:'Cast 3 spells',done:false,check:()=>G.spellsCast>=3,rew:()=>{G.mana+=8;G.manaMax+=4;addLog('Quest: Arcane Power! +8 Mana','pur');}},
+  {id:'q_ally',t:'Peacemaker',d:'Reach Allied status with a faction',done:false,check:()=>G.relations.some((r,i)=>i>0&&r>=70),rew:()=>{G.prestige+=25;G.morale+=15;addLog('Quest: Peacemaker! +25 Prestige +15 Morale','pur');}},
+];
+
+const HEROES=[
+  {id:'h_arthur',n:'Lord Arthur',type:'K',bonus:{atk:3,def:2},abil:'Inspire — adjacent units +2 ATK',lore:'Battle-hardened champion of the realm'},
+  {id:'h_mira',  n:'Lady Mira',  type:'Q',bonus:{atk:5,def:1},abil:'Arcane Blade — attacks ignore DEF',lore:'Scholar-warrior of ancient lineage'},
+  {id:'h_grim',  n:'Grim Rook', type:'R',bonus:{atk:2,def:4},abil:'Siege Lord — +4 ATK vs fortresses',lore:'Engineer and warlord of the northern gates'},
+  {id:'h_swift', n:'Swift Shadow',type:'N',bonus:{atk:4,def:2},abil:'Phantom Step — can move then attack',lore:'Mysterious knight who appears from nowhere'},
+];
+
+const SPYOPS=[
+  {id:'sabotage',n:'Sabotage',cost:{gold:20},eff:'Destroy enemy building, −5 enemy stability'},
+  {id:'assassin',n:'Assassinate',cost:{gold:35},eff:'Kill random enemy unit'},
+  {id:'steal',   n:'Steal Plans',cost:{gold:15},eff:'+10 science, reveal enemy positions'},
+  {id:'bribe',   n:'Bribe Noble',cost:{gold:30},eff:'+25 relations with target faction'},
+  {id:'incite',  n:'Incite Revolt',cost:{gold:25},eff:'−20 enemy stability'},
+];
+
+// ═══════════════════════════════════════════════════
+//  GAME STATE
+// ═══════════════════════════════════════════════════
+let G={};let map=[];let units=[];
+let selectedTile=null,selectedUnit=null;
+let mode='move';let validMoves=[];
+let canvas,ctx,mmCanvas,mmCtx,wrap;
+let camX=0,camY=0;
+let isDragging=false,dragStart={x:0,y:0},camStart={x:0,y:0};
+let battleState=null;
+let logEntries=[];
+let promotionCallback=null;
+let capturedCities=0;
+let lastFrom=null,lastTo=null;
+
+function initState(){
+  G={
+    res:{gold:40,food:30,wood:20,iron:15,stone:10,science:5,population:20},
+    stability:80,morale:75,prestige:0,mana:5,manaMax:10,
+    turn:1,season:0,weather:0,
+    relations:[0,20,40,30,10],
+    techs:JSON.parse(JSON.stringify(TECHS)).map(t=>({...t,researched:false})),
+    spells:JSON.parse(JSON.stringify(SPELLS)),
+    spies:3,
+    quests:JSON.parse(JSON.stringify(QUESTS)),
+    actionsLeft:5,maxActions:5,
+    stabTurns:0,spellsCast:0,
+    eventQueue:[],
+    heroesRecruited:[],
+    warFatigue:0,
+    golden:false,
+  };
+}
+
+// ═══════════════════════════════════════════════════
+//  MAP GENERATION
+// ═══════════════════════════════════════════════════
+function genMap(){
+  map=[];
+  for(let y=0;y<ROWS;y++){
+    map[y]=[];
+    for(let x=0;x<COLS;x++){
+      let t=genTerrain(x,y);
+      map[y][x]={type:t,owner:-1,fortified:false,hp:100,x,y};
+    }
+  }
+  // Player territory
+  // Player territory (positions scale with map size)
+  const midR=Math.floor(ROWS/2), midC=Math.floor(COLS/2);
+  const pCapR=midR, pCapC=Math.max(2,Math.floor(COLS*0.15));
+  map[pCapR][pCapC].type=T.CAPITAL; map[pCapR][pCapC].owner=0;
+  if(midR-3>=0&&pCapC+2<COLS){map[midR-3][pCapC+2].type=T.CITY;map[midR-3][pCapC+2].owner=0;}
+  if(midR+3<ROWS&&pCapC+1<COLS){map[midR+3][pCapC+1].type=T.CITY;map[midR+3][pCapC+1].owner=0;}
+  if(pCapC+0<COLS&&midR+4<ROWS){map[midR+4][pCapC].type=T.FARM;map[midR+4][pCapC].owner=0;}
+  if(midR+1<ROWS&&pCapC+5<COLS){map[midR+1][pCapC+5].type=T.MINE;map[midR+1][pCapC+5].owner=0;}
+  if(midR-4>=0&&pCapC-1>=0){map[midR-4][pCapC-1].type=T.FORTRESS;map[midR-4][pCapC-1].owner=0;}
+  if(midR+2<ROWS&&pCapC+3<COLS){map[midR+2][pCapC+3].type=T.FARM;map[midR+2][pCapC+3].owner=0;}
+  // Enemies (spread around map)
+  const e1R=Math.max(1,Math.floor(ROWS*0.12)), e1C=Math.max(1,Math.floor(COLS*0.8));
+  const e2R=Math.max(1,Math.floor(ROWS*0.3)), e2C=Math.max(1,Math.floor(COLS*0.9));
+  const e3R=Math.max(1,Math.floor(ROWS*0.85)), e3C=Math.max(1,Math.floor(COLS*0.8));
+  const e4R=Math.max(1,Math.floor(ROWS*0.8)), e4C=Math.max(1,Math.floor(COLS*0.4));
+  const e5R=Math.max(1,Math.floor(ROWS*0.4)), e5C=Math.max(1,Math.floor(COLS*0.6));
+  if(e1R<ROWS&&e1C<COLS){map[e1R][e1C].type=T.CAPITAL;map[e1R][e1C].owner=1;}
+  if(e1R+2<ROWS&&e1C-1<COLS){map[Math.min(ROWS-1,e1R+2)][Math.min(COLS-1,e1C-1)].type=T.CITY;map[Math.min(ROWS-1,e1R+2)][Math.min(COLS-1,e1C-1)].owner=1;}
+  if(e1R+1<ROWS&&e1C<COLS){map[Math.min(ROWS-1,e1R+1)][e1C].type=T.FORTRESS;map[Math.min(ROWS-1,e1R+1)][e1C].owner=1;}
+  if(e2R<ROWS&&e2C<COLS){map[e2R][e2C].type=T.CAPITAL;map[e2R][e2C].owner=2;}
+  if(e2R+1<ROWS&&e2C-2<COLS){map[Math.min(ROWS-1,e2R+1)][Math.min(COLS-1,e2C-2)].type=T.CITY;map[Math.min(ROWS-1,e2R+1)][Math.min(COLS-1,e2C-2)].owner=2;}
+  if(e3R<ROWS&&e3C<COLS){map[e3R][e3C].type=T.CAPITAL;map[e3R][e3C].owner=3;}
+  if(e3R+1<ROWS&&e3C-1<COLS){map[Math.min(ROWS-1,e3R+1)][Math.min(COLS-1,e3C-1)].type=T.CITY;map[Math.min(ROWS-1,e3R+1)][Math.min(COLS-1,e3C-1)].owner=3;}
+  if(e4R<ROWS&&e4C<COLS){map[e4R][e4C].type=T.CAPITAL;map[e4R][e4C].owner=4;}
+  if(e4R+1<ROWS&&e4C+2<COLS){map[Math.min(ROWS-1,e4R+1)][Math.min(COLS-1,e4C+2)].type=T.CITY;map[Math.min(ROWS-1,e4R+1)][Math.min(COLS-1,e4C+2)].owner=4;}
+  // Neutral
+  map[6][11].type=T.CITY;
+  map[3][14].type=T.RUIN;
+  map[9][9].type=T.RUIN;
+  map[1][10].type=T.RUIN;
+  map[7][17].type=T.MINE;
+  map[9][13].type=T.VOLCANO;
+}
+
+let _s=99991;
+function sr(n){let x=Math.sin(n*_s)*9999;return x-Math.floor(x);}
+function genTerrain(x,y){
+  if(x===0||x===COLS-1||y===0||y===ROWS-1)return T.WATER;
+  const r=sr(x*71+y*139+7);
+  if(r<0.10)return T.WATER;
+  if(r<0.18)return T.MOUNTAIN;
+  if(r<0.27)return T.FOREST;
+  if(r<0.33)return T.MINE;
+  if(r<0.40)return T.FARM;
+  if(r<0.43)return T.MARSH;
+  return T.PLAINS;
+}
+
+// ═══════════════════════════════════════════════════
+//  UNITS
+// ═══════════════════════════════════════════════════
+function mkUnit(type,faction,tx,ty,isHero,heroData){
+  const pd=PT[type];
+  return{
+    id:Math.random().toString(36).slice(2,9),
+    type,faction,tx,ty,
+    hp:pd.hp,maxHp:pd.hp,
+    moved:false,attacked:false,
+    xp:0,xpNext:pd.xpNext,level:1,
+    isHero:!!isHero,
+    heroData:heroData||null,
+    statusEffects:[], // ['stunned','shielded','inspired']
+  };
+}
+
+function initUnits(){
+  units=[];
+  // Player: place near player's capital area
+  const pRow=Math.floor(ROWS/2), pCol=Math.max(2,Math.floor(COLS*0.15));
+  units.push(mkUnit('K',0,pCol,pRow));
+  units.push(mkUnit('Q',0,Math.min(COLS-1,pCol+2),pRow));
+  units.push(mkUnit('R',0,Math.max(0,pCol-1),Math.max(0,pRow-4)));
+  units.push(mkUnit('N',0,Math.min(COLS-1,pCol+2),Math.max(0,pRow-3)));
+  units.push(mkUnit('B',0,Math.min(COLS-1,pCol+1),Math.max(0,pRow-1)));
+  units.push(mkUnit('P',0,Math.min(COLS-1,pCol+1),Math.min(ROWS-1,pRow+1)));
+  units.push(mkUnit('P',0,Math.min(COLS-1,pCol+3),Math.min(ROWS-1,pRow+1)));
+  units.push(mkUnit('P',0,Math.min(COLS-1,pCol+4),Math.min(ROWS-1,pRow)));
+  // Enemy factions: spread out around map edges
+  const e1c=Math.min(COLS-1,Math.floor(COLS*0.85)), e1r=Math.max(1,Math.floor(ROWS*0.12));
+  units.push(mkUnit('K',1,e1c,e1r)); units.push(mkUnit('Q',1,Math.max(0,e1c-1),e1r)); units.push(mkUnit('R',1,Math.min(COLS-1,e1c+1),e1r));
+  units.push(mkUnit('N',1,Math.max(0,e1c-1),Math.min(ROWS-1,e1r+1))); units.push(mkUnit('P',1,Math.max(0,e1c-2),Math.min(ROWS-1,e1r+1)));
+  // Other enemies
+  const e2c=Math.min(COLS-1,Math.floor(COLS*0.9)), e2r=Math.max(1,Math.floor(ROWS*0.3));
+  units.push(mkUnit('K',2,e2c,e2r)); units.push(mkUnit('Q',2,Math.max(0,e2c-1),e2r)); units.push(mkUnit('R',2,e2c,Math.min(ROWS-1,e2r+1)));
+  const e3c=Math.min(COLS-1,Math.floor(COLS*0.8)), e3r=Math.max(1,Math.floor(ROWS*0.85));
+  units.push(mkUnit('K',3,e3c,e3r)); units.push(mkUnit('Q',3,Math.max(0,e3c-1),e3r)); units.push(mkUnit('P',3,Math.max(0,e3c-1),Math.max(0,e3r-1)));
+  const e4c=Math.min(COLS-1,Math.floor(COLS*0.6)), e4r=Math.max(1,Math.floor(ROWS*0.4));
+  units.push(mkUnit('K',4,e4c,e4r)); units.push(mkUnit('Q',4,Math.min(COLS-1,e4c+1),e4r));
+}
+
+function unitAt(tx,ty){return units.find(u=>u.tx===tx&&u.ty===ty)||null;}
+function playerUnits(){return units.filter(u=>u.faction===0);}
+function enemyUnits(){return units.filter(u=>u.faction!==0);}
+
+function spawnMercs(){
+  const open=findOpen();if(!open)return;
+  units.push(mkUnit('N',0,open.x,open.y));
+  const o2=findOpen();if(o2)units.push(mkUnit('N',0,o2.x,o2.y));
+}
+function spawnMerc(){const o=findOpen();if(o)units.push(mkUnit('N',0,o.x,o.y));}
+function findOpen(){
+  for(let r=1;r<5;r++)for(let a=0;a<360;a+=45){
+    const x=3+Math.round(r*Math.cos(a*Math.PI/180));
+    const y=7+Math.round(r*Math.sin(a*Math.PI/180));
+    if(x>=0&&x<COLS&&y>=0&&y<ROWS&&!unitAt(x,y)&&map[y][x].type!==T.WATER)return{x,y};
+  }
+  return null;
+}
+
+function loseBorderTile(){
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const c=map[y][x];
+    if(c.owner!==0)continue;
+    const adj=[[0,1],[0,-1],[1,0],[-1,0]];
+    const isBorder=adj.some(([dy,dx])=>{
+      const nx=x+dx,ny=y+dy;
+      return nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&map[ny][nx].owner!==0;
+    });
+    if(isBorder&&c.type!==T.CAPITAL){c.owner=-1;return;}
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  MOVEMENT & VALID MOVES
+// ═══════════════════════════════════════════════════
+function getValidMoves(u){
+  const pd=PT[u.type];
+  const mvBonus=G.techs.find(t=>t.id==='logistics'&&t.researched)?1:0;
+  const cavBonus=(u.type==='N'&&G.techs.find(t=>t.id==='cavalry'&&t.researched))?1:0;
+  const moves=[],attacks=[];
+
+  if(u.type==='N'){
+    const Lm=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+    for(const[dy,dx]of Lm){
+      const nx=u.tx+dx,ny=u.ty+dy;
+      if(nx<0||nx>=COLS||ny<0||ny>=ROWS)continue;
+      const b=unitAt(nx,ny);
+      if(!b)moves.push({x:nx,y:ny});
+      else if(b.faction!==u.faction)attacks.push({x:nx,y:ny});
+    }
+    return{moves,attacks};
+  }
+
+  const dirs=getDirs(u.type);
+  const maxMv=pd.mv+mvBonus;
+  for(const[dy,dx]of dirs){
+    for(let step=1;step<=maxMv;step++){
+      const nx=u.tx+dx*step,ny=u.ty+dy*step;
+      if(nx<0||nx>=COLS||ny<0||ny>=ROWS)break;
+      const cell=map[ny][nx];
+      if(cell.type===T.WATER)break;
+      const mv=TD[cell.type].mv;
+      if(mv>3&&u.type!=='P')break;
+      const b=unitAt(nx,ny);
+      if(b){
+        if(b.faction!==u.faction)attacks.push({x:nx,y:ny});
+        break;
+      }
+      moves.push({x:nx,y:ny});
+      if(step>=maxMv)break;
+    }
+  }
+  return{moves,attacks};
+}
+
+function getDirs(t){
+  if(t==='R')return[[0,1],[0,-1],[1,0],[-1,0]];
+  if(t==='B')return[[1,1],[1,-1],[-1,1],[-1,-1]];
+  if(t==='Q'||t==='K')return[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+  if(t==='P')return[[-1,0]];
+  return[[0,1],[0,-1],[1,0],[-1,0]];
+}
+
+// ═══════════════════════════════════════════════════
+//  RENDERING
+// ═══════════════════════════════════════════════════
+function draw(){
+  if(!canvas||!ctx)return;
+  const W=wrap.clientWidth,H=wrap.clientHeight;
+  canvas.width=W;canvas.height=H;
+  ctx.clearRect(0,0,W,H);
+
+  // Weather overlay
+  let weatherAlpha=0;
+  let weatherColor='rgba(100,150,255,0.08)';
+  if(G.weather===1){weatherAlpha=0.08;weatherColor='rgba(80,120,200,0.08)';}
+  if(G.weather===2){weatherAlpha=0.15;weatherColor='rgba(60,80,160,0.12)';}
+  if(G.weather===3){weatherAlpha=0.12;weatherColor='rgba(100,100,100,0.12)';}
+  if(G.weather===5){weatherAlpha=0.2;weatherColor='rgba(200,220,255,0.15)';}
+
+  for(let y=0;y<ROWS;y++){
+    for(let x=0;x<COLS;x++){
+      const cell=map[y][x];
+      const td=TD[cell.type];
+      const px=x*CELL-camX,py=y*CELL-camY;
+      if(px<-CELL||px>W||py<-CELL||py>H)continue;
+
+      const isSel=selectedTile&&selectedTile.x===x&&selectedTile.y===y;
+      const isVM=validMoves.some(m=>m.x===x&&m.y===y&&!m.attack);
+      const isVA=validMoves.some(m=>m.x===x&&m.y===y&&m.attack);
+      const isLF=lastFrom&&lastFrom.x===x&&lastFrom.y===y;
+      const isLT=lastTo&&lastTo.x===x&&lastTo.y===y;
+
+      let col=td.col;
+      const checker=(x+y)%2===0;
+      if(!checker)col=darken(col,0.1);
+      if(isSel)col='#8a7840';
+      else if(isVM)col='#2a6a32';
+      else if(isVA)col='#6a2020';
+      else if(cell.owner===0)col=blend(col,'#c9a84c',0.15);
+      else if(cell.owner>0)col=blend(col,FACTIONS[cell.owner].col,0.18);
+
+      ctx.fillStyle=col;
+      ctx.fillRect(px,py,CELL,CELL);
+
+      // Weather tint
+      if(weatherAlpha>0){ctx.fillStyle=weatherColor;ctx.fillRect(px,py,CELL,CELL);}
+
+      // Border
+      ctx.strokeStyle=isSel?'rgba(201,168,76,0.9)':'rgba(0,0,0,0.25)';
+      ctx.lineWidth=isSel?2:0.5;
+      ctx.strokeRect(px+0.5,py+0.5,CELL-1,CELL-1);
+
+      // Last move highlight
+      if(isLF||isLT){
+        ctx.strokeStyle=`rgba(201,168,76,${isLT?0.7:0.4})`;
+        ctx.lineWidth=2;
+        ctx.strokeRect(px+1,py+1,CELL-2,CELL-2);
+      }
+
+      // Terrain icon
+      ctx.font=`${CELL*0.38}px serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.globalAlpha=0.65;
+      ctx.fillText(td.ic,px+CELL*0.5,py+CELL*0.56);
+      ctx.globalAlpha=1;
+
+      // Owner flag
+      if(cell.owner>=0){
+        ctx.fillStyle=FACTIONS[cell.owner].col;
+        ctx.fillRect(px+2,py+2,5,4);
+      }
+
+      // Valid move dots
+      if(isVM){
+        ctx.beginPath();ctx.arc(px+CELL/2,py+CELL/2,CELL*0.14,0,Math.PI*2);
+        ctx.fillStyle='rgba(60,220,90,0.5)';ctx.fill();
+      }
+      if(isVA){
+        ctx.beginPath();ctx.arc(px+CELL/2,py+CELL/2,CELL*0.3,0,Math.PI*2);
+        ctx.strokeStyle='rgba(220,60,60,0.7)';ctx.lineWidth=2;ctx.stroke();
+      }
+    }
+  }
+
+  // Draw units
+  for(const u of units){
+    const px=u.tx*CELL-camX,py=u.ty*CELL-camY;
+    if(px<-CELL||px>W||py<-CELL||py>H)continue;
+    const pd=PT[u.type];
+    const isSel=selectedUnit&&selectedUnit.id===u.id;
+    const fac=FACTIONS[u.faction];
+    const hpPct=u.hp/u.maxHp;
+
+    // Shadow
+    ctx.beginPath();
+    ctx.ellipse(px+CELL/2,py+CELL-7,CELL*0.26,5,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,0,0,0.4)';ctx.fill();
+
+    // Circle bg
+    ctx.beginPath();
+    ctx.arc(px+CELL/2,py+CELL/2-3,CELL*0.33,0,Math.PI*2);
+    ctx.fillStyle=isSel?'rgba(201,168,76,0.3)':darken(fac.col,0.4);
+    ctx.fill();
+    ctx.strokeStyle=isSel?'#e8c96a':fac.col;
+    ctx.lineWidth=isSel?3:2;
+    ctx.stroke();
+
+    // Hero ring
+    if(u.isHero){
+      ctx.beginPath();ctx.arc(px+CELL/2,py+CELL/2-3,CELL*0.38,0,Math.PI*2);
+      ctx.strokeStyle='#cc88ff';ctx.lineWidth=1.5;ctx.stroke();
+    }
+
+    // Piece symbol
+    const sym=u.faction===0?pd.ws:pd.bs;
+    ctx.font=`bold ${CELL*0.38}px serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=u.faction===0?'#f0e8c0':'#ffaaaa';
+    ctx.fillText(sym,px+CELL/2,py+CELL/2-3);
+
+    // Level badge
+    if(u.level>1){
+      ctx.font=`bold 9px monospace`;
+      ctx.fillStyle='#cc88ff';
+      ctx.fillText('L'+u.level,px+CELL-8,py+6);
+    }
+
+    // Status effects
+    if(u.statusEffects.includes('stunned')){
+      ctx.font='10px serif';ctx.fillText('💫',px+4,py+8);
+    }
+    if(u.statusEffects.includes('shielded')){
+      ctx.font='10px serif';ctx.fillText('🛡',px+CELL-14,py+8);
+    }
+
+    // HP bar
+    ctx.fillStyle='rgba(0,0,0,0.5)';
+    ctx.fillRect(px+5,py+CELL-9,CELL-10,4);
+    ctx.fillStyle=hpPct>0.6?'#2a8a30':hpPct>0.3?'#c08020':'#c43030';
+    ctx.fillRect(px+5,py+CELL-9,(CELL-10)*hpPct,4);
+
+    // Greyed if moved
+    if((u.moved||u.attacked)&&u.faction===0){
+      ctx.globalAlpha=0.35;ctx.fillStyle='#000';
+      ctx.fillRect(px,py,CELL,CELL);ctx.globalAlpha=1;
+    }
+  }
+  drawMinimap();
+}
+
+function drawMinimap(){
+  if(!mmCtx)return;
+  const W=120,H=84;
+  mmCtx.clearRect(0,0,W,H);
+  const cx=W/COLS,cy=H/ROWS;
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const c=map[y][x];
+    let col=TD[c.type].col;
+    if(c.owner===0)col='#c9a84c';
+    else if(c.owner>0)col=FACTIONS[c.owner].col;
+    mmCtx.fillStyle=col;
+    mmCtx.fillRect(x*cx,y*cy,cx,cy);
+  }
+  // Units
+  for(const u of units){
+    mmCtx.fillStyle=FACTIONS[u.faction].col;
+    mmCtx.beginPath();
+    mmCtx.arc(u.tx*cx+cx/2,u.ty*cy+cy/2,2,0,Math.PI*2);
+    mmCtx.fill();
+  }
+  // Viewport rect
+  mmCtx.strokeStyle='rgba(201,168,76,0.6)';
+  mmCtx.lineWidth=1;
+  mmCtx.strokeRect(
+    camX/CELL*cx, camY/CELL*cy,
+    (wrap.clientWidth/CELL)*cx, (wrap.clientHeight/CELL)*cy
+  );
+}
+
+function darken(hex,a){
+  let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  r=Math.max(0,Math.floor(r*(1-a)));g=Math.max(0,Math.floor(g*(1-a)));b=Math.max(0,Math.floor(b*(1-a)));
+  return '#'+r.toString(16).padStart(2,'0')+g.toString(16).padStart(2,'0')+b.toString(16).padStart(2,'0');
+}
+function blend(a,b,t){
+  const p=(h,s,e)=>parseInt(h.slice(s,e),16);
+  const r=Math.floor(p(a,1,3)*(1-t)+p(b,1,3)*t);
+  const g=Math.floor(p(a,3,5)*(1-t)+p(b,3,5)*t);
+  const bl=Math.floor(p(a,5,7)*(1-t)+p(b,5,7)*t);
+  return '#'+r.toString(16).padStart(2,'0')+g.toString(16).padStart(2,'0')+bl.toString(16).padStart(2,'0');
+}
+
+// ═══════════════════════════════════════════════════
+//  UI UPDATE
+// ═══════════════════════════════════════════════════
+function updateUI(){
+  const seasons=SEASONS;const si=SEASONS[G.season];const wi=WEATHER[G.weather];
+  document.getElementById('empire-sub').textContent=`Turn ${G.turn} · ${si} · ${wi}`;
+  document.getElementById('season-lbl').textContent=si.toUpperCase();
+  document.getElementById('season-badge').textContent=SEASON_ICONS[G.season]+' '+si.toUpperCase();
+  document.getElementById('weather-badge').textContent=WEATHER_ICONS[G.weather]+' '+wi.toUpperCase();
+  document.getElementById('eot-sub').textContent=`${G.actionsLeft} action${G.actionsLeft!==1?'s':''} remaining`;
+
+  // Resources
+  const inc=calcIncome();
+  const rg=document.getElementById('res-grid');rg.innerHTML='';
+  const rc=[
+    {k:'gold',ic:'💰',n:'Gold'},{k:'food',ic:'🌾',n:'Food'},{k:'iron',ic:'⚙',n:'Iron'},
+    {k:'wood',ic:'🪵',n:'Wood'},{k:'stone',ic:'🪨',n:'Stone'},{k:'science',ic:'📜',n:'Science'},
+    {k:'population',ic:'👥',n:'Pop'},
+  ];
+  if(G.techs.find(t=>t.id==='alchemy'&&t.researched))rc.push({k:'mana',ic:'💎',n:'Mana'});
+  for(const r of rc){
+    const v=Math.floor(G.res[r.k]||0);const d=inc[r.k]||0;
+    const isMana=r.k==='mana';const max=isMana?G.manaMax:999;
+    const card=document.createElement('div');
+    const cls=v<5&&r.k!=='population'&&!isMana?'crit':v<15&&!isMana?'warn':'';
+    card.className='res-card '+cls;
+    card.innerHTML=`<div class="res-ico">${r.ic}</div><div class="res-nm">${r.n}</div><div class="res-v">${v}${isMana?'/'+G.manaMax:''}</div><div class="res-d ${d>=0?'p':'n'}">${d>=0?'+':''}${d}/t</div>`;
+    rg.appendChild(card);
+  }
+
+  // Bars
+  function setBar(fillId,valId,v,max){
+    const pct=Math.max(0,Math.min(100,(v/max)*100));
+    const el=document.getElementById(fillId);
+    const vEl=document.getElementById(valId);
+    if(el)el.style.width=pct+'%';
+    if(vEl)vEl.textContent=Math.floor(v);
+    if(el&&fillId==='sf')el.style.background=v>60?'#2a8a30':v>30?'#c08020':'#c43030';
+    if(el&&fillId==='mf')el.style.background=v>60?'#2a5aab':v>30?'#c08020':'#c43030';
+  }
+  setBar('sf','sv',G.stability,100);
+  setBar('mf','mv',G.morale,100);
+  setBar('pf','pv',G.prestige,200);
+  const maxAct=G.maxActions;
+  const af=document.getElementById('af');
+  if(af){af.style.width=(G.actionsLeft/maxAct*100)+'%';}
+  document.getElementById('av').textContent=G.actionsLeft+'/'+maxAct;
+
+  // Tech tab
+  renderTechTab();
+  // Diplo tab
+  renderDiploTab();
+  // Spies tab
+  renderSpiesTab();
+  // Heroes tab
+  renderHeroesTab();
+  // Quests
+  renderQuests();
+  // Tile/unit info
+  updateSelectedInfo();
+  // Action panel
+  updateActPanel();
+
+  // Check quests
+  checkQuests();
+
+  draw();
+}
+
+function renderTechTab(){
+  const el=document.getElementById('tab-tech');el.innerHTML='';
+  const cats={mil:'⚔ Military',eco:'💰 Economic',spy:'🕵 Espionage',mag:'🔮 Magic'};
+  for(const[catId,catName]of Object.entries(cats)){
+    const catTechs=G.techs.filter(t=>t.cat===catId);
+    if(!catTechs.length)continue;
+    const h=document.createElement('div');h.style.cssText='font-family:Cinzel,serif;font-size:9px;color:var(--gold-dim);letter-spacing:2px;padding:3px 2px;text-transform:uppercase;';h.textContent=catName;el.appendChild(h);
+    for(const tech of catTechs){
+      const resMet=tech.req.every(r=>G.techs.find(t=>t.id===r)?.researched);
+      const div=document.createElement('div');
+      div.className='tech-item '+(tech.researched?'res':resMet?'avail':'lock');
+      div.title=tech.eff+(tech.req.length?'\nRequires: '+tech.req.join(', '):'');
+      div.innerHTML=`<span>${tech.researched?'✓':resMet?'◉':'○'} ${tech.n}</span><span class="tech-cost">${tech.researched?'✓':(resMet?'📜'+tech.sc:'🔒')}</span>`;
+      if(!tech.researched&&resMet&&G.res.science>=tech.sc){
+        div.onclick=()=>researchTech(tech.id);
+      }
+      el.appendChild(div);
+    }
+  }
+}
+
+function renderDiploTab(){
+  const el=document.getElementById('tab-diplo');el.innerHTML='';
+  for(let i=1;i<FACTIONS.length;i++){
+    const rel=G.relations[i];
+    const fac=FACTIONS[i];
+    const relC=rel>=70?'var(--green3)':rel>=20?'var(--amber2)':rel>=-20?'var(--text-dim)':'var(--red2)';
+    const relTxt=rel>=70?'Allied':rel>=40?'Friendly':rel>=20?'Neutral':rel>=-20?'Tense':'Hostile';
+    const row=document.createElement('div');
+    row.className='faction-row';
+    row.onclick=()=>openDiplomacy(i);
+    row.innerHTML=`<div class="f-dot" style="background:${fac.col}"></div>
+      <div class="f-name">${fac.flag} ${fac.n}</div>
+      <div class="f-rel-bar"><div class="f-rel-fill" style="width:${(rel+100)/2}%;background:${relC}"></div></div>
+      <div class="f-rel-txt" style="color:${relC}">${relTxt}</div>`;
+    el.appendChild(row);
+  }
+  // Stance indicator
+  const warCount=G.relations.filter((r,i)=>i>0&&r<-30).length;
+  if(warCount>0){
+    const w=document.createElement('div');
+    w.style.cssText='font-size:10px;color:var(--red2);padding:4px 6px;font-style:italic;';
+    w.textContent=`At war with ${warCount} faction${warCount>1?'s':''}`;
+    el.appendChild(w);
+  }
+}
+
+function renderSpiesTab(){
+  const el=document.getElementById('tab-spies');el.innerHTML='';
+  const hasSpy=G.techs.find(t=>t.id==='spycraft'&&t.researched);
+  if(!hasSpy){
+    el.innerHTML='<div style="padding:8px;font-size:11px;color:var(--text-dim);font-style:italic;">Research Spycraft to unlock spy operations.</div>';
+    return;
+  }
+  const spyDiv=document.createElement('div');
+  spyDiv.style.cssText='font-size:10px;color:var(--gold-dim);padding:3px 6px;';
+  spyDiv.textContent=`Agents available: ${G.spies}`;
+  el.appendChild(spyDiv);
+  for(const op of SPYOPS){
+    const div=document.createElement('div');
+    div.className='spy-item';
+    const cost=Object.entries(op.cost).map(([k,v])=>`${v} ${k}`).join(', ');
+    div.innerHTML=`<div class="item-title">🕵 ${op.n}</div><div class="item-sub">${op.eff}</div><div class="item-sub" style="color:var(--gold-dim)">Cost: ${cost}</div>`;
+    div.onclick=()=>doSpyOp(op);
+    el.appendChild(div);
+  }
+}
+
+function renderHeroesTab(){
+  const el=document.getElementById('tab-heroes');el.innerHTML='';
+  const heroUnits=units.filter(u=>u.faction===0&&u.isHero);
+  if(heroUnits.length){
+    const h=document.createElement('div');h.style.cssText='font-size:9px;color:var(--gold-dim);letter-spacing:2px;padding:3px 4px;text-transform:uppercase;';h.textContent='Active Heroes';el.appendChild(h);
+    for(const u of heroUnits){
+      const hd=u.heroData;const pd=PT[u.type];
+      const div=document.createElement('div');
+      div.className='hero-item';
+      div.onclick=()=>{selectedUnit=u;selectedTile={x:u.tx,y:u.ty};updateUI();};
+      const xpPct=u.xpNext>0?Math.min(100,u.xp/u.xpNext*100):100;
+      div.innerHTML=`<div class="item-title">${pd.ws} ${hd.n} <span style="font-size:9px;color:var(--purple2)">Lv.${u.level}</span></div>
+        <div class="item-sub">${hd.abil}</div>
+        <div class="xp-bar"><div class="xp-fill" style="width:${xpPct}%"></div></div>
+        <div class="item-sub">XP: ${u.xp}/${u.xpNext}</div>`;
+      el.appendChild(div);
+    }
+  }
+  const avail=HEROES.filter(h=>!G.heroesRecruited.includes(h.id));
+  if(avail.length){
+    const h2=document.createElement('div');h2.style.cssText='font-size:9px;color:var(--gold-dim);letter-spacing:2px;padding:3px 4px;text-transform:uppercase;margin-top:4px;';h2.textContent='Available for Hire';el.appendChild(h2);
+    for(const hero of avail){
+      const pd=PT[hero.type];
+      const div=document.createElement('div');div.className='hero-item';
+      div.innerHTML=`<div class="item-title">${pd.ws} ${hero.n}</div><div class="item-sub">${hero.abil}</div><div class="item-sub" style="color:var(--text-dim);font-style:italic;">${hero.lore}</div><div><span class="item-tag tag-gold">50 Gold · 20 Prestige</span></div>`;
+      div.onclick=()=>recruitHero(hero);
+      el.appendChild(div);
+    }
+  }
+  if(!heroUnits.length&&!avail.length){
+    el.innerHTML='<div style="padding:8px;font-size:11px;color:var(--text-dim);font-style:italic;">All heroes have been recruited.</div>';
+  }
+}
+
+function renderQuests(){
+  const qp=document.getElementById('quest-panel');qp.innerHTML='';
+  const active=G.quests.filter(q=>!q.done).slice(0,3);
+  for(const q of active){
+    const div=document.createElement('div');
+    div.className='quest-item';
+    div.innerHTML=`<div class="item-title">📜 ${q.t}</div><div class="item-sub">${q.d}</div>`;
+    qp.appendChild(div);
+  }
+  if(!active.length){
+    qp.innerHTML='<div style="padding:4px;font-size:10px;color:var(--text-dim);font-style:italic;">All quests complete!</div>';
+  }
+}
+
+function checkQuests(){
+  for(const q of G.quests){
+    if(!q.done&&q.check()){
+      q.done=true;
+      q.rew();
+      notify('Quest Complete: '+q.t,'purple');
+    }
+  }
+}
+
+function updateSelectedInfo(){
+  if(!selectedTile){
+    document.getElementById('t-name').textContent='No Selection';
+    document.getElementById('t-sub').textContent='Click a tile to inspect';
+    document.getElementById('t-stats').innerHTML='';
+    document.getElementById('unit-card').innerHTML='<div style="padding:6px;font-size:11px;color:var(--text-dim);font-style:italic;">No unit here</div>';
+    return;
+  }
+  const{x,y}=selectedTile;
+  const cell=map[y][x];
+  const td=TD[cell.type];
+  document.getElementById('t-name').textContent=`${td.ic} ${td.n} (${x},${y})`;
+  document.getElementById('t-sub').textContent=cell.owner>=0?`Controlled by ${FACTIONS[cell.owner].n}`:'Unclaimed';
+  const ts=document.getElementById('t-stats');
+  ts.innerHTML=`<div class="tsr">DEF <span>+${td.def}</span></div>
+    <div class="tsr">MOVE <span>${td.mv>5?'Block':td.mv}</span></div>
+    ${Object.entries(td.prod||{}).map(([k,v])=>`<div class="tsr">${k} <span>+${v}</span></div>`).join('')}`;
+
+  const u=unitAt(x,y);
+  const uc=document.getElementById('unit-card');
+  if(u){
+    const pd=PT[u.type];const hpPct=(u.hp/u.maxHp*100).toFixed(0);
+    const sym=u.faction===0?pd.ws:pd.bs;
+    const fac=FACTIONS[u.faction];
+    const xpPct=u.xpNext>0?Math.min(100,u.xp/u.xpNext*100):100;
+    uc.innerHTML=`<div class="unit-card">
+      <div class="unit-hdr">
+        <div class="unit-piece">${sym}</div>
+        <div><div class="unit-nm">${u.isHero?'★ '+u.heroData.n:pd.n}</div><div class="unit-fac" style="color:${fac.col}">${fac.n} · Lv.${u.level}</div></div>
+      </div>
+      <div class="unit-hp-bar"><div class="unit-hp-fill" style="width:${hpPct}%;background:${u.hp/u.maxHp>0.6?'var(--green2)':u.hp/u.maxHp>0.3?'var(--amber2)':'var(--red2)'}"></div></div>
+      <div style="font-size:9px;color:var(--text-dim);margin-bottom:3px;">HP ${u.hp}/${u.maxHp}</div>
+      <div class="unit-stats-grid">
+        <div class="usr">ATK <span>${pd.atk+(G.techs.find(t=>t.id==='steel'&&t.researched)?3:G.techs.find(t=>t.id==='iron'&&t.researched)?2:0)}</span></div>
+        <div class="usr">DEF <span>${pd.def}</span></div>
+        <div class="usr">MOVE <span>${pd.mv+(G.techs.find(t=>t.id==='logistics'&&t.researched)?1:0)}</span></div>
+        <div class="usr">RANGE <span>${pd.mv}</span></div>
+      </div>
+      <div class="xp-bar"><div class="xp-fill" style="width:${xpPct}%"></div></div>
+      <div style="font-size:9px;color:var(--text-dim);margin-bottom:3px;">XP ${u.xp}/${u.xpNext||'MAX'}</div>
+      <div class="abilities">${pd.abil.map(a=>`<span class="abil">${a}</span>`).join('')}</div>
+      ${u.statusEffects.length?`<div style="margin-top:3px;font-size:9px;color:var(--purple2)">Status: ${u.statusEffects.join(', ')}</div>`:''}
+    </div>`;
+  }else{
+    uc.innerHTML='<div style="padding:6px;font-size:11px;color:var(--text-dim);font-style:italic;">No unit here</div>';
+  }
+}
+
+function updateActPanel(){
+  const ap=document.getElementById('act-panel');ap.innerHTML='';
+  const u=selectedUnit;
+  if(!u||u.faction!==0){
+    addABtn(ap,'⛏ Claim Territory',()=>claimTile());
+    addABtn(ap,'🏰 Build Fortress',()=>buildTile('fortress'),G.res.stone<15||G.res.gold<10);
+    addABtn(ap,'🌾 Build Farm',()=>buildTile('farm'),G.res.wood<10);
+    addABtn(ap,'⛏ Build Mine',()=>buildTile('mine'),G.res.iron<5||G.res.stone<5);
+    if(G.techs.find(t=>t.id==='alchemy'&&t.researched))addABtn(ap,'💎 Cast Spell',()=>openSpellMenu());
+    return;
+  }
+  if(!u.moved&&!u.attacked){addABtn(ap,'➡ Move / Attack',()=>beginMove(u));}
+  if(u.isHero&&u.heroData?.id==='h_swift'&&!u.moved&&!u.attacked){addABtn(ap,'⚡ Phantom Step',()=>phantomStep(u));}
+  if(!u.attacked&&u.moved){addABtn(ap,'⚔ Attack (stationary)',()=>beginAttackOnly(u));}
+  addABtn(ap,'🛡 Fortify (+10 HP, skip turn)',()=>fortify(u),u.moved||u.attacked);
+  addABtn(ap,'⬆ Level Up (100 XP)',()=>levelUp(u),u.xp<100||u.level>=5);
+  addABtn(ap,'📦 Disband (+5 gold)',()=>disbandUnit(u),false,true);
+}
+
+function addABtn(parent,lbl,fn,dis=false,danger=false,good=false){
+  const b=document.createElement('button');
+  b.className='abtn'+(danger?' danger':good?' good':'');
+  b.textContent=lbl;b.disabled=!!dis;b.onclick=fn;
+  parent.appendChild(b);
+}
+
+// ═══════════════════════════════════════════════════
+//  MAP INTERACTION
+// ═══════════════════════════════════════════════════
+function onMapClick(e){
+  const rect=canvas.getBoundingClientRect();
+  const mx=e.clientX-rect.left+camX,my=e.clientY-rect.top+camY;
+  const tx=Math.floor(mx/CELL),ty=Math.floor(my/CELL);
+  if(tx<0||tx>=COLS||ty<0||ty>=ROWS)return;
+  handleTileClick(tx,ty);
+}
+
+function handleTileClick(tx,ty){
+  // Destination click
+  if(validMoves.length&&selectedUnit){
+    const vm=validMoves.find(m=>m.x===tx&&m.y===ty);
+    if(vm){
+      if(vm.attack)initiateAttack(selectedUnit,unitAt(tx,ty));
+      else moveUnit(selectedUnit,tx,ty);
+      validMoves=[];updateUI();return;
+    }
+  }
+  validMoves=[];
+  selectedTile={x:tx,y:ty};
+  const u=unitAt(tx,ty);
+  if(u&&u.faction===0&&!u.moved&&!u.attacked&&mode==='move'){
+    selectedUnit=u;
+    const{moves,attacks}=getValidMoves(u);
+    validMoves=[...moves.map(m=>({...m,attack:false})),...attacks.map(m=>({...m,attack:true}))];
+  }else{
+    selectedUnit=(u&&u.faction===0)?u:null;
+  }
+  updateUI();
+}
+
+function beginMove(u){
+  selectedUnit=u;selectedTile={x:u.tx,y:u.ty};
+  const{moves,attacks}=getValidMoves(u);
+  validMoves=[...moves.map(m=>({...m,attack:false})),...attacks.map(m=>({...m,attack:true}))];
+  notify('Select destination tile');draw();
+}
+
+function beginAttackOnly(u){
+  selectedUnit=u;
+  const{attacks}=getValidMoves(u);
+  validMoves=attacks.map(m=>({...m,attack:true}));
+  notify('Select enemy to attack');draw();
+}
+
+function moveUnit(u,tx,ty){
+  lastFrom={x:u.tx,y:u.ty};lastTo={x:tx,y:ty};
+  const prev=map[u.ty][u.tx];const next=map[ty][tx];
+  if(next.owner!==0){
+    const prevOwner=next.owner;
+    next.owner=0;
+    if(prevOwner>=0)addLog(`${PT[u.type].n} claims ${TD[next.type].n} from ${FACTIONS[prevOwner].n}`,'good');
+    else addLog(`${PT[u.type].n} claims ${TD[next.type].n}`,'good');
+    if(next.type===T.CITY||next.type===T.CAPITAL){capturedCities++;G.prestige+=10;}
+  }
+  u.tx=tx;u.ty=ty;u.moved=true;
+  if(u.isHero&&u.heroData?.id==='h_swift')u.attacked=false; // phantom step allows attack after
+  // XP for movement into enemy territory
+  gainXP(u,3);
+  selectedUnit=null;
+  if(G.actionsLeft>0)G.actionsLeft--;
+  addLog(`${u.isHero?u.heroData.n:PT[u.type].n} moves to (${tx},${ty})`);
+}
+
+function initiateAttack(att,def){
+  if(!def)return;
+  lastFrom={x:att.tx,y:att.ty};lastTo={x:def.tx,y:def.ty};
+  att.attacked=true;att.moved=true;
+  if(G.actionsLeft>0)G.actionsLeft--;
+  gainXP(att,10);
+  addLog(`${att.isHero?att.heroData.n:PT[att.type].n} charges ${PT[def.type].n}!`,'dan');
+  openBattle(att,def);
+}
+
+function fortify(u){
+  u.moved=true;u.attacked=true;
+  u.hp=Math.min(u.maxHp,u.hp+10);
+  u.statusEffects=['shielded'];
+  addLog(`${PT[u.type].n} fortifies. +10 HP`,'goo');
+  gainXP(u,2);
+  if(G.actionsLeft>0)G.actionsLeft--;
+  updateUI();
+}
+
+function levelUp(u){
+  if(u.xp<100||u.level>=5)return;
+  u.xp-=100;u.level++;
+  u.maxHp=Math.floor(u.maxHp*1.15);u.hp=u.maxHp;
+  addLog(`${u.isHero?u.heroData.n:PT[u.type].n} reaches Level ${u.level}! Max HP increased.`,'pur');
+  G.prestige+=10;
+  notify(`Level Up! ${PT[u.type].n} is now Level ${u.level}`,'purple');
+  updateUI();
+}
+
+function gainXP(u,amt){
+  if(u.xpNext<=0)return;
+  u.xp=(u.xp||0)+amt;
+  if(u.xp>=u.xpNext&&u.level<5){notify(`${u.isHero?u.heroData.n:PT[u.type].n} can level up!`,'purple');}
+}
+
+function disbandUnit(u){
+  if(u.type==='K'){notify('Cannot disband your King!','danger');return;}
+  units=units.filter(x=>x.id!==u.id);
+  G.res.gold+=5;
+  addLog(`${PT[u.type].n} disbanded. +5 Gold`);
+  selectedUnit=null;updateUI();
+}
+
+function phantomStep(u){
+  selectedUnit=u;
+  const{moves,attacks}=getValidMoves(u);
+  validMoves=[...moves.map(m=>({...m,attack:false})),...attacks.map(m=>({...m,attack:true}))];
+  notify('Phantom Step: move then attack!');draw();
+}
+
+function claimTile(){
+  if(!selectedTile){notify('Select a tile first','danger');return;}
+  const{x,y}=selectedTile;const cell=map[y][x];
+  if(cell.type===T.WATER){notify('Cannot claim water!','danger');return;}
+  if(cell.owner===0){notify('Already yours','danger');return;}
+  if(G.res.gold<10){notify('Need 10 Gold','danger');return;}
+  if(G.actionsLeft<=0){notify('No actions remaining','danger');return;}
+  const adj=[[0,1],[0,-1],[1,0],[-1,0]];
+  const isAdj=adj.some(([dy,dx])=>{const nx=x+dx,ny=y+dy;return nx>=0&&nx<COLS&&ny>=0&&ny<ROWS&&map[ny][nx].owner===0;});
+  if(!isAdj){notify('Must be adjacent to your territory','danger');return;}
+  G.res.gold-=10;cell.owner=0;G.actionsLeft--;
+  addLog(`Territory claimed at (${x},${y}). −10 Gold`,'goo');updateUI();
+}
+
+function buildTile(type){
+  if(!selectedTile){notify('Select a tile first','danger');return;}
+  const{x,y}=selectedTile;const cell=map[y][x];
+  if(cell.owner!==0){notify('Must own this tile','danger');return;}
+  if(G.actionsLeft<=0){notify('No actions remaining','danger');return;}
+  const fast=G.techs.find(t=>t.id==='engineering'&&t.researched);
+  if(type==='fortress'){
+    if(G.res.stone<15||G.res.gold<10){notify('Need 15 Stone + 10 Gold','danger');return;}
+    G.res.stone-=15;G.res.gold-=10;cell.type=T.FORTRESS;
+    addLog(`Fortress built at (${x},${y})`,'goo');
+  }else if(type==='farm'){
+    if(G.res.wood<10){notify('Need 10 Wood','danger');return;}
+    G.res.wood-=10;cell.type=T.FARM;
+    addLog(`Farm established at (${x},${y})`,'goo');
+  }else if(type==='mine'){
+    if(G.res.iron<5||G.res.stone<5){notify('Need 5 Iron + 5 Stone','danger');return;}
+    G.res.iron-=5;G.res.stone-=5;cell.type=T.MINE;
+    addLog(`Mine dug at (${x},${y})`,'goo');
+  }
+  if(!fast)G.actionsLeft--;
+  updateUI();
+}
+
+// ═══════════════════════════════════════════════════
+//  INCOME
+// ═══════════════════════════════════════════════════
+function calcIncome(){
+  const inc={gold:0,food:0,wood:0,iron:0,stone:0,science:0,population:0,mana:0};
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const cell=map[y][x];if(cell.owner!==0)continue;
+    const td=TD[cell.type];
+    for(const[res,amt]of Object.entries(td.prod||{}))inc[res]=(inc[res]||0)+amt;
+  }
+  // Tech bonuses
+  if(G.techs.find(t=>t.id==='agri'&&t.researched))inc.food+=3;
+  if(G.techs.find(t=>t.id==='banking'&&t.researched))inc.gold+=5;
+  if(G.techs.find(t=>t.id==='masonry'&&t.researched))inc.stone+=1;
+  if(G.techs.find(t=>t.id==='alchemy'&&t.researched))inc.mana=Math.min(G.manaMax-G.mana,2);
+  if(G.techs.find(t=>t.id==='trade'&&t.researched)){
+    const cities=[...Array(ROWS*COLS)].filter((_,i)=>{const cx=i%COLS,cy=Math.floor(i/COLS);return map[cy][cx].owner===0&&(map[cy][cx].type===T.CITY||map[cy][cx].type===T.CAPITAL);}).length;
+    inc.gold+=cities*3;
+  }
+  // Population drain
+  inc.food-=Math.floor((G.population||20)*0.4);
+  // War fatigue
+  inc.gold-=Math.floor(G.warFatigue*0.5);
+  // Seasonal modifier
+  if(G.season===3){inc.food=Math.floor(inc.food*0.6);inc.wood=Math.floor(inc.wood*0.7);}
+  if(G.season===1){inc.food=Math.floor(inc.food*1.2);}
+  // Weather modifier
+  if(G.weather===4){inc.food=Math.floor(inc.food*0.5);} // drought
+  if(G.weather===5){inc.food=Math.floor(inc.food*0.4);inc.stone=Math.floor(inc.stone*0.7);} // blizzard
+  return inc;
+}
+
+// ═══════════════════════════════════════════════════
+//  RESEARCH
+// ═══════════════════════════════════════════════════
+function researchTech(id){
+  const tech=G.techs.find(t=>t.id===id);
+  if(!tech||tech.researched)return;
+  if(G.res.science<tech.sc){notify('Not enough Science!','danger');return;}
+  if(G.actionsLeft<=0){notify('No actions remaining','danger');return;}
+  G.res.science-=tech.sc;tech.researched=true;G.actionsLeft--;
+  addLog(`Research: ${tech.n} — ${tech.eff}`,'gld');
+  notify(tech.n+' Researched!');
+  if(id==='logistics')playerUnits().forEach(u=>{u.moved=false;});
+  if(id==='diplomacy')G.relations=G.relations.map((r,i)=>i===0?r:Math.min(100,r+15));
+  if(id==='necromancy')reviveUnit();
+  updateUI();
+}
+
+function reviveUnit(){
+  const dead=units.filter(u=>u.faction===0&&u.hp<=0);
+  if(!dead.length){notify('No units to revive','danger');return;}
+  const u=dead[0];u.hp=Math.floor(u.maxHp*0.5);
+  addLog(`Necromancy: ${PT[u.type].n} rises from the dead!`,'pur');
+}
+
+// ═══════════════════════════════════════════════════
+//  DIPLOMACY
+// ═══════════════════════════════════════════════════
+function openDiplomacy(fi){
+  const fac=FACTIONS[fi];const rel=G.relations[fi];
+  showModal(`${fac.flag} ${fac.n}`,
+    `Relations: ${rel>=70?'Allied':rel>=40?'Friendly':rel>=20?'Neutral':rel>=-20?'Tense':'Hostile'} (${rel})\n\nChoose a diplomatic action:`,
+    [
+      {tx:`Send Gift (−15 gold, +15 relations)`,ef:'Improve relations',fn:()=>{if(G.res.gold<15){notify('Not enough gold','danger');return;}G.res.gold-=15;G.relations[fi]=Math.min(100,rel+15);addLog(`Gift sent to ${fac.n}. Relations improve.`,'goo');updateUI();}},
+      {tx:'Propose Trade Pact (+8 gold/turn, Friendly+ only)',ef:'Requires Friendly status',fn:()=>{if(rel<40){notify('Requires Friendly+ status','danger');return;}G.relations[fi]=Math.min(100,rel+5);G.res.gold+=8;addLog(`Trade pact with ${fac.n}!`,'gld');updateUI();}},
+      {tx:'Propose Alliance (Allied only, mutual defense)',ef:'Requires Allied+ status (70+)',fn:()=>{if(rel<70){notify('Requires Allied status (70+)','danger');return;}G.relations[fi]=Math.min(100,rel+5);addLog(`Mutual defense pact with ${fac.n}!`,'gld');G.morale+=5;updateUI();}},
+      {tx:'Issue Ultimatum (−20 them, +10 you, may start war)',ef:'Aggressive',fn:()=>{G.relations[fi]=Math.max(-100,rel-20);if(G.relations[fi]<-30){addLog(`War erupts with ${fac.n}!`,'dan');}G.warFatigue+=5;updateUI();}},
+      {tx:'Declare War (−30 relations, war starts immediately)',ef:'Permanent hostility',fn:()=>{G.relations[fi]=Math.max(-100,rel-30);G.warFatigue+=10;addLog(`War declared against ${fac.n}!`,'dan');updateUI();}},
+      {tx:'Close',ef:'',fn:()=>{}},
+    ]
+  );
+}
+
+// ═══════════════════════════════════════════════════
+//  SPIES
+// ═══════════════════════════════════════════════════
+function doSpyOp(op){
+  if(G.spies<=0){notify('No agents available!','danger');return;}
+  const cost=Object.entries(op.cost);
+  for(const[k,v]of cost)if((G.res[k]||0)<v){notify(`Need ${v} ${k}`,'danger');return;}
+  for(const[k,v]of cost)G.res[k]=Math.max(0,(G.res[k]||0)-v);
+  G.spies--;
+  if(op.id==='sabotage'){
+    const eFac=G.relations.findIndex((r,i)=>i>0&&r<0);
+    if(eFac>0){G.relations[eFac]=Math.max(-100,G.relations[eFac]-5);addLog(`Sabotage operation damages ${FACTIONS[eFac].n}!`,'pur');}
+    else addLog(`Sabotage: target faction too friendly. Operation aborted.`,'pur');
+  }else if(op.id==='assassin'){
+    const targets=units.filter(u=>u.faction!==0&&u.type!=='K');
+    if(targets.length){
+      const t=targets[Math.floor(Math.random()*targets.length)];
+      units=units.filter(u=>u.id!==t.id);
+      addLog(`Assassination! ${FACTIONS[t.faction].n}'s ${PT[t.type].n} eliminated!`,'pur');
+    }else addLog(`Assassination: no valid targets found.`,'pur');
+  }else if(op.id==='steal'){
+    G.res.science+=10;addLog(`Intelligence stolen: +10 Science. Enemy positions revealed!`,'pur');
+  }else if(op.id==='bribe'){
+    const fi=G.relations.findIndex((r,i)=>i>0&&r<50);
+    if(fi>0){G.relations[fi]=Math.min(100,G.relations[fi]+25);addLog(`Noble bribed in ${FACTIONS[fi].n}! +25 Relations`,'pur');}
+  }else if(op.id==='incite'){
+    const fi=G.relations.findIndex((r,i)=>i>0&&r>-80);
+    if(fi>0){G.relations[fi]=Math.max(-100,G.relations[fi]-10);addLog(`Revolt incited in ${FACTIONS[fi].n}! −20 their stability`,'pur');}
+  }
+  // Chance of agent getting caught
+  if(Math.random()<0.2){G.spies--;addLog('Agent captured! −1 spy.','dan');}
+  setTimeout(()=>G.spies=Math.min(G.spies+1,5),0); // will take effect next turn
+  updateUI();
+}
+
+// ═══════════════════════════════════════════════════
+//  HEROES
+// ═══════════════════════════════════════════════════
+function recruitHero(hero){
+  if(G.res.gold<50||G.prestige<20){notify('Need 50 Gold + 20 Prestige','danger');return;}
+  if(G.actionsLeft<=0){notify('No actions remaining','danger');return;}
+  G.res.gold-=50;G.prestige-=20;G.actionsLeft--;
+  G.heroesRecruited.push(hero.id);
+  const open=findOpen();
+  if(!open){notify('No open tile near capital!','danger');return;}
+  const u=mkUnit(hero.type,0,open.x,open.y,true,hero);
+  u.maxHp=PT[hero.type].hp+20;u.hp=u.maxHp;
+  units.push(u);
+  addLog(`Hero ${hero.n} recruited! ${hero.abil}`,'pur');
+  notify('Hero Recruited: '+hero.n,'purple');
+  updateUI();
+}
+
+// ═══════════════════════════════════════════════════
+//  SPELLS
+// ═══════════════════════════════════════════════════
+function openSpellMenu(){
+  const choices=G.spells.map(sp=>({
+    tx:`${sp.icon} ${sp.n} (${Object.values(sp.cost)[0]} Mana)`,
+    ef:sp.eff,
+    fn:()=>castSpell(sp),
+  }));
+  choices.push({tx:'Cancel',ef:'',fn:()=>{}});
+  showModal('🔮 Spellbook',`Available mana: ${G.mana}/${G.manaMax}`,choices);
+}
+
+function castSpell(sp){
+  if((G.mana||0)<(sp.cost.mana||0)){notify('Not enough Mana!','danger');return;}
+  if(G.actionsLeft<=0){notify('No actions remaining','danger');return;}
+  G.mana-=sp.cost.mana;G.actionsLeft--;G.spellsCast++;
+  if(sp.id==='fireball'){
+    const targets=enemyUnits();
+    if(!targets.length){notify('No enemy targets!','danger');return;}
+    const t=targets[Math.floor(Math.random()*targets.length)];
+    t.hp=Math.max(0,t.hp-30);
+    addLog(`🔥 Fireball hits ${FACTIONS[t.faction].n}'s ${PT[t.type].n} for 30 damage!`,'pur');
+    if(t.hp<=0){units=units.filter(u=>u.id!==t.id);addLog(`${PT[t.type].n} destroyed by magic!`,'pur');}
+  }else if(sp.id==='shield'){
+    if(!selectedUnit||selectedUnit.faction!==0){notify('Select a friendly unit first','danger');return;}
+    selectedUnit.maxHp+=20;selectedUnit.hp=selectedUnit.maxHp;
+    selectedUnit.statusEffects=['shielded'];
+    addLog(`🛡 Iron Ward empowers ${PT[selectedUnit.type].n}! +20 Max HP`,'pur');
+  }else if(sp.id==='fog'){
+    enemyUnits().forEach(u=>{u.statusEffects.push('stunned');});
+    addLog('🌫 Fog of War! All enemies lose their next move.','pur');
+  }else if(sp.id==='gold'){
+    if(!selectedTile){notify('Select a tile first','danger');return;}
+    const{x,y}=selectedTile;
+    if(map[y][x].owner!==0){notify('Must own the tile','danger');return;}
+    map[y][x].type=T.MINE;
+    addLog(`✨ Midas Touch transforms tile at (${x},${y}) into a Mine!`,'pur');
+  }else if(sp.id==='rally'){
+    playerUnits().forEach(u=>{u.hp=Math.min(u.maxHp,u.hp+15);});
+    G.morale+=5;addLog('📯 Battle Cry! All units +15 HP, morale +5','pur');
+  }else if(sp.id==='plague'){
+    for(let fi=1;fi<FACTIONS.length;fi++){
+      if(G.relations[fi]<0)units.filter(u=>u.faction===fi).forEach(u=>{u.hp=Math.max(1,u.hp-20);});
+    }
+    addLog('☠ Dark Plague weakens all hostile factions!','pur');
+  }
+  notify(`${sp.n} cast!`,'purple');
+  updateUI();
+}
+
+// ═══════════════════════════════════════════════════
+//  END TURN
+// ═══════════════════════════════════════════════════
+function endTurn(){
+  // Advance season (every 4 turns)
+  if(G.turn%4===0){
+    G.season=(G.season+1)%4;
+    addLog(`Season changes to ${SEASONS[G.season]} ${SEASON_ICONS[G.season]}`,'gld');
+  }
+  // Weather change
+  if(Math.random()<0.3){
+    G.weather=Math.floor(Math.random()*WEATHER.length);
+    addLog(`Weather: ${WEATHER[G.weather]} ${WEATHER_ICONS[G.weather]}`);
+  }
+
+  // Income
+  const inc=calcIncome();
+  for(const[res,amt]of Object.entries(inc))G.res[res]=Math.max(0,(G.res[res]||0)+amt);
+  G.res.science=(G.res.science||0)+2;
+  G.mana=Math.min(G.manaMax,(G.mana||0)+1);
+
+  // Population
+  if(G.res.food>25)G.population=Math.min(300,G.population+1);
+  else if(G.res.food<=0){G.stability-=6;G.morale-=6;addLog('Famine! Stability crumbles.','dan');}
+
+  // Iron shortage
+  if(G.res.iron<=0){playerUnits().forEach(u=>{u.hp=Math.max(1,u.hp-4);});addLog('Iron shortage! Army weakens.','dan');}
+
+  // Stability drift
+  if(G.stability>90)G.stabTurns++;else G.stabTurns=0;
+  if(G.stability<30){G.morale-=3;addLog('Critical instability erodes morale.','dan');}
+  if(G.morale<20){G.stability-=4;addLog('Collapsing morale destabilizes empire.','dan');}
+  if(G.morale>90&&G.stability>70){addLog('High morale & stability — empire thrives!','goo');G.res.gold+=3;}
+
+  // War fatigue decay
+  G.warFatigue=Math.max(0,G.warFatigue-1);
+
+  // Spy replenishment
+  G.spies=Math.min(5,G.spies+1);
+
+  // Enemy AI
+  doEnemyTurns();
+
+  // Clear stunned effects
+  units.forEach(u=>{u.statusEffects=u.statusEffects.filter(e=>e!=='stunned');});
+
+  // Reset player unit actions
+  units.filter(u=>u.faction===0).forEach(u=>{u.moved=false;u.attacked=false;});
+
+  // Reset actions
+  G.maxActions=5+Math.floor(G.population/15)+(G.techs.find(t=>t.id==='logistics'&&t.researched)?2:0);
+  G.actionsLeft=G.maxActions;
+
+  // Random event
+  if(Math.random()<0.3){
+    const evt=EVENTS[Math.floor(Math.random()*EVENTS.length)];
+    G.eventQueue.push(evt);
+  }
+
+  G.turn++;
+  addLog(`─ Turn ${G.turn} · ${SEASONS[G.season]} ─`,'gld');
+  checkGameOver();
+
+  selectedUnit=null;validMoves=[];updateUI();
+
+  if(G.eventQueue.length>0){
+    const evt=G.eventQueue.shift();
+    setTimeout(()=>triggerEvent(evt),400);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  ENEMY AI
+// ═══════════════════════════════════════════════════
+function doEnemyTurns(){
+  for(let fi=1;fi<FACTIONS.length;fi++){
+    if(G.relations[fi]>=40)continue; // Friendly/Allied don't attack
+    const eu=units.filter(u=>u.faction===fi);
+    for(const u of eu){
+      if(u.statusEffects.includes('stunned'))continue;
+      const pu=playerUnits();if(!pu.length)continue;
+      // King is priority target
+      const king=pu.find(u=>u.type==='K');
+      const target=king||pu.reduce((b,p)=>{
+        return(Math.abs(p.tx-u.tx)+Math.abs(p.ty-u.ty))<(Math.abs(b.tx-u.tx)+Math.abs(b.ty-u.ty))?p:b;
+      });
+      const dx=Math.sign(target.tx-u.tx),dy=Math.sign(target.ty-u.ty);
+      const nx=u.tx+dx,ny=u.ty+dy;
+      if(nx<0||nx>=COLS||ny<0||ny>=ROWS)continue;
+      if(map[ny][nx].type===T.WATER)continue;
+      const blocker=unitAt(nx,ny);
+      if(!blocker){
+        u.tx=nx;u.ty=ny;
+        // Claim tile
+        if(map[ny][nx].owner===0){map[ny][nx].owner=fi;}
+      }else if(blocker.faction===0){
+        // Attack
+        const dmg=Math.floor(PT[u.type].atk*(0.8+Math.random()*0.4));
+        blocker.hp=Math.max(0,blocker.hp-dmg);
+        if(dmg>0)addLog(`${FACTIONS[fi].n}'s ${PT[u.type].n} attacks your ${PT[blocker.type].n} for ${dmg} dmg!`,'dan');
+        if(blocker.hp<=0){
+          units=units.filter(x=>x.id!==blocker.id);
+          addLog(`Your ${PT[blocker.type].n} is destroyed!`,'dan');
+          G.morale-=8;G.warFatigue+=3;
+          checkGameOver();
+        }
+      }
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  GAME OVER
+// ═══════════════════════════════════════════════════
+function checkGameOver(){
+  const king=playerUnits().find(u=>u.type==='K');
+  if(!king){
+    setTimeout(()=>showModal('☠ Dynasty Falls','Your King has been slain. Your empire crumbles into dust. History will remember your name — in a footnote.',
+      [{tx:'Begin Again',ef:'',fn:()=>window.location.reload()}]),200);return;
+  }
+  if(G.stability<=0){
+    setTimeout(()=>showModal('⚖ Civil War','Stability reaches zero. The nobles revolt. Provinces secede. Your army deserts. You are deposed at court.',
+      [{tx:'Try Again',ef:'',fn:()=>window.location.reload()}]),200);return;
+  }
+  if(G.prestige>=200){
+    showModal('🌟 Imperial Glory!',`After ${G.turn} turns, your empire stands as the supreme power. Your legend spans generations.\n\nFinal Score: ${G.prestige} Prestige · ${G.res.gold} Gold · ${G.population} Population`,
+      [{tx:'Play Again',ef:'',fn:()=>window.location.reload()}]);
+  }
+  if(G.turn>50&&G.relations.filter((r,i)=>i>0&&r>=70).length>=3){
+    showModal('☮ Pax Imperialis','You have united the continent in peace. All four factions stand allied under your banner.',
+      [{tx:'Epilogue',ef:'',fn:()=>window.location.reload()}]);
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  EVENTS / MODAL
+// ═══════════════════════════════════════════════════
+function triggerEvent(evt){
+  showModal(evt.t,evt.b,evt.cs.map(c=>({
+    tx:c.tx,ef:c.ef,fn:()=>{c.fn(G);addLog(`Decision: ${c.tx}`,'imp');updateUI();}
+  })));
+}
+
+function showModal(title,body,choices){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').textContent=body;
+  const mc=document.getElementById('modal-choices');mc.innerHTML='';
+  for(const c of choices){
+    const b=document.createElement('button');
+    b.className='mchoice';
+    b.innerHTML=`${c.tx}${c.ef?`<div class="ce">${c.ef}</div>`:''}`;
+    b.onclick=()=>{c.fn();document.getElementById('modal-ov').classList.remove('show');};
+    mc.appendChild(b);
+  }
+  document.getElementById('modal-ov').classList.add('show');
+}
+
+// ═══════════════════════════════════════════════════
+//  CHESS BATTLE — FULLY REWRITTEN
+// ═══════════════════════════════════════════════════
+const CHESS={n:0,
+  board:null,sel:null,turn:'white',
+  lastFrom:null,lastTo:null,
+  attacker:null,defender:null,
+  awaitPromo:null,
+  // Extended rule tracking
+  moveHistory:[],
+  halfMoveClock:0, // for 50-move rule (count half-moves)
+  repetitionMap:{},
+  enPassant:null, // {r,c} square that can be captured en-passant
+  botElo:1200,
+};
+
+function openBattle(att,def){
+  CHESS.attacker=att;CHESS.defender=def;
+  CHESS.board=makeBattleBoard();
+  CHESS.sel=null;CHESS.turn='white';
+  CHESS.lastFrom=null;CHESS.lastTo=null;
+  CHESS.awaitPromo=null;
+  // reset rule trackers
+  CHESS.moveHistory=[];CHESS.halfMoveClock=0;CHESS.repetitionMap={};CHESS.enPassant=null;
+  const startSig=positionSignature(CHESS.board,CHESS.turn);CHESS.repetitionMap[startSig]=1;
+  document.getElementById('battle-subtitle').textContent=
+    `${PT[att.type].n} (${FACTIONS[0].n}) vs ${PT[def.type].n} (${FACTIONS[def.faction].n})`;
+  buildRankFileLabels();
+  document.getElementById('battle-ov').classList.add('show');
+  renderChess();
+  setBStat('Your turn. Select a white piece to move.');
+}
+
+function makeBattleBoard(){
+  // Full 8×8 board with a normal chess army formation for every battle.
+  const b=Array.from({length:8},()=>Array(8).fill(null));
+  const back=['R','N','B','Q','K','B','N','R'];
+  for(let c=0;c<8;c++){
+    b[0][c]={col:'black',type:back[c].toLowerCase(),hasMoved:false};
+    b[1][c]={col:'black',type:'p',hasMoved:false};
+    b[6][c]={col:'white',type:'P',hasMoved:false};
+    b[7][c]={col:'white',type:back[c],hasMoved:false};
+  }
+  return b;
+}
+
+function buildRankFileLabels(){
+  const rl=document.getElementById('rank-labels');
+  rl.innerHTML='';
+  for(let r=0;r<8;r++){const d=document.createElement('div');d.className='board-label';d.textContent=8-r;rl.appendChild(d);}
+  const fl=document.getElementById('file-labels');
+  fl.innerHTML='';
+  'abcdefgh'.split('').forEach(f=>{const d=document.createElement('div');d.className='board-label';d.textContent=f;fl.appendChild(d);});
+}
+
+const WSYM={K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'};
+const BSYM={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+function pieceSymbol(p){if(!p)return'';return p.col==='white'?(WSYM[p.type]||'?'):(BSYM[p.type]||'?');}
+
+function renderChess(){
+  const board=document.getElementById('chess-board');board.innerHTML='';
+  const b=CHESS.board;
+  const selMoves=CHESS.sel?legalMovesAt(CHESS.sel.r,CHESS.sel.c):[];
+  // Find kings for check highlight
+  let wKpos=null,bKpos=null;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    if(b[r][c]?.type==='K'&&b[r][c]?.col==='white')wKpos={r,c};
+    if(b[r][c]?.type==='k'&&b[r][c]?.col==='black')bKpos={r,c};
+  }
+  const wInCheck=wKpos&&isInCheck('white',b);
+  const bInCheck=bKpos&&isInCheck('black',b);
+
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const cell=document.createElement('div');
+    cell.className='cc '+((r+c)%2===0?'lt':'dk');
+    const p=b[r][c];
+    const isVM=selMoves.some(m=>m.r===r&&m.c===c&&!b[r][c]);
+    const isVC=selMoves.some(m=>m.r===r&&m.c===c&&b[r][c]);
+    const isSel=CHESS.sel?.r===r&&CHESS.sel?.c===c;
+    const isLF=CHESS.lastFrom?.r===r&&CHESS.lastFrom?.c===c;
+    const isLT=CHESS.lastTo?.r===r&&CHESS.lastTo?.c===c;
+    const isCheck=(wInCheck&&r===wKpos.r&&c===wKpos.c)||(bInCheck&&r===bKpos.r&&c===bKpos.c);
+    if(isSel)cell.classList.add('sel');
+    if(isVM)cell.classList.add('vm');
+    if(isVC)cell.classList.add('vc');
+    if(isCheck)cell.classList.add('in-check');
+    if(isLF)cell.classList.add('last-from');
+    if(isLT)cell.classList.add('last-to');
+    if(p){const s=document.createElement('span');s.className='piece-sym';s.textContent=pieceSymbol(p);s.style.color=p.col==='white'?'#1a0f00':'#5a0000';cell.appendChild(s);}
+    else if(isVC){const m=document.createElement('div');m.className='cap-mark';cell.appendChild(m);}
+    cell.addEventListener('click',()=>onChessClick(r,c));
+    board.appendChild(cell);
+  }
+  renderBattleLists();
+}
+
+function renderBattleLists(){
+  const b=CHESS.board;
+  const wPieces=[],bPieces=[];
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=b[r][c];if(!p)continue;
+    if(p.col==='white')wPieces.push(p);else bPieces.push(p);
+  }
+  const renderList=(id,pieces)=>{
+    const el=document.getElementById(id);el.innerHTML='';
+    const order=['K','Q','R','B','N','P','k','q','r','b','n','p'];
+    pieces.sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type)).forEach(p=>{
+      const row=document.createElement('div');row.className='bpl-row';
+      const sym=pieceSymbol(p);
+      const nm=p.col==='white'?(WSYM[p.type]?Object.keys(WSYM).find(k=>WSYM[k]===sym)||p.type:p.type):(BSYM[p.type]?Object.keys(BSYM).find(k=>BSYM[k]===sym)||p.type:p.type);
+      row.innerHTML=`<span class="bpl-sym">${sym}</span><span class="bpl-name">${p.type.toUpperCase()}</span>`;
+      el.appendChild(row);
+    });
+  };
+  renderList('bp-white',wPieces);
+  renderList('bp-black',bPieces);
+}
+
+function onChessClick(r,c){
+  if(CHESS.awaitPromo)return;
+  if(CHESS.turn!=='white')return;
+  const b=CHESS.board;const p=b[r][c];
+
+  if(CHESS.sel){
+    const moves=legalMovesAt(CHESS.sel.r,CHESS.sel.c);
+    const mv=moves.find(m=>m.r===r&&m.c===c);
+    if(mv){
+      doChessMove(CHESS.sel.r,CHESS.sel.c,r,c);
+      return;
+    }
+  }
+  // Select piece
+  if(p&&p.col==='white'){
+    CHESS.sel={r,c};
+    setBStat(`${pieceSymbol(p)} selected — ${legalMovesAt(r,c).length} moves available`);
+    renderChess();
+  }else{
+    CHESS.sel=null;
+    setBStat('Select a white piece to move.');
+    renderChess();
+  }
+}
+
+function doChessMove(fr,fc,tr,tc){
+  const b=CHESS.board;
+  const piece=b[fr][fc];
+  const captured=b[tr][tc];
+  CHESS.lastFrom={r:fr,c:fc};CHESS.lastTo={r:tr,c:tc};
+
+  // En passant (simplified): not implemented, but castling is
+  // Castling
+  if(piece.type==='K'&&Math.abs(tc-fc)===2){
+    const side=tc>fc?1:-1;const rookC=tc>fc?7:0;const rookDst=tc>fc?5:3;
+    b[tr][rookDst]=b[tr][rookC];b[tr][rookC]=null;
+    if(b[tr][rookDst])b[tr][rookDst].hasMoved=true;
+  }
+  // Handle en-passant capture: if moving pawn into enPassant square
+  let actualCaptured=captured;
+  if(!captured && piece.type.toUpperCase()==='P' && CHESS.enPassant && CHESS.enPassant.r===tr && CHESS.enPassant.c===tc){
+    // captured pawn sits on original rank, at (fr,tc)
+    const capR=fr, capC=tc;
+    actualCaptured=b[capR][capC];
+    if(actualCaptured) b[capR][capC]=null;
+  }
+
+  b[tr][tc]=piece;b[fr][fc]=null;
+  piece.hasMoved=true;CHESS.sel=null;
+
+  if(actualCaptured){
+    const capName=actualCaptured.type==='k'?'KING':actualCaptured.type.toUpperCase();
+    setBStat(`Captured ${pieceSymbol(actualCaptured)} ${capName}!`);
+    if(actualCaptured.type==='k'){endBattle('win');return;}
+  }
+
+  // Pawn promotion
+  // set en-passant target if pawn double-moved
+  if(piece.type.toUpperCase()==='P' && Math.abs(tr-fr)===2){
+    CHESS.enPassant={r:Math.floor((fr+tr)/2),c:fc};
+  }else{
+    CHESS.enPassant=null;
+  }
+
+  if(piece.type==='P'&&tr===0){
+    CHESS.awaitPromo={r:tr,c:tc};
+    document.getElementById('promotion-modal').classList.add('show');
+    renderChess();return;
+  }
+  if(piece.type==='p'&&tr===7){
+    b[tr][tc].type='q';
+  }
+
+  // Update half-move clock (for 50-move rule)
+  if(piece.type.toUpperCase()==='P' || actualCaptured){
+    CHESS.halfMoveClock=0;
+  }else{
+    CHESS.halfMoveClock++;
+  }
+
+  CHESS.turn = (piece.col==='white')? 'black' : 'white';
+  // repetition & 50-move rule checks (signature must include side-to-move)
+  const sig=positionSignature(CHESS.board, CHESS.turn);
+  CHESS.repetitionMap[sig]=(CHESS.repetitionMap[sig]||0)+1;
+  if(CHESS.repetitionMap[sig]>=3){setBStat('Threefold repetition — Draw');setTimeout(()=>endBattle('draw'),700);return;}
+  if(CHESS.halfMoveClock>=100){setBStat('50-move rule — Draw');setTimeout(()=>endBattle('draw'),700);return;}
+
+  if(!actualCaptured)setBStat('Move made. Enemy thinking...');
+  renderChess();
+  checkBattleOver();
+  if(CHESS.turn==='black'){setTimeout(enemyChessAI,750);} 
+}
+
+function promotePawn(type){
+  if(!CHESS.awaitPromo)return;
+  const{r,c}=CHESS.awaitPromo;
+  CHESS.board[r][c].type=type;
+  CHESS.awaitPromo=null;
+  document.getElementById('promotion-modal').classList.remove('show');
+  addLog(`Pawn promoted to ${PT[type].n}!`,'pur');
+  notify('Pawn Promoted to '+PT[type].n,'purple');
+  CHESS.turn='black';
+  renderChess();
+  checkBattleOver();
+  if(CHESS.turn==='black')setTimeout(enemyChessAI,750);
+}
+
+function enemyChessAI(){
+  if(!CHESS.board||CHESS.turn!=='black')return;
+  const b=CHESS.board;
+
+  // Gather all black moves
+  let allMoves=[];
+  let captureMoves=[];
+  let checkMoves=[];
+
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=b[r][c];if(!p||p.col!=='black')continue;
+    const moves=rawMovesFor(r,c,b,'black');
+    for(const m of moves){
+      const target=b[m.r][m.c];
+      const mv={fr:r,fc:c,tr:m.r,tc:m.c,score:0};
+      if(target){
+        // Score captures by piece value
+        const vals={K:900,Q:90,R:50,B:30,N:30,P:10,k:900,q:90,r:50,b:30,n:30,p:10};
+        mv.score=(vals[target.type]||0);
+        captureMoves.push(mv);
+      }
+      allMoves.push(mv);
+    }
+  }
+
+  // Filter to only legal (don't leave black king in check)
+  const legal=(arr)=>arr.filter(mv=>{
+    const nb=deepCloneBoard(b);
+    nb[mv.tr][mv.tc]=nb[mv.fr][mv.fc];nb[mv.fr][mv.fc]=null;
+    return !isInCheck('black',nb);
+  });
+
+  const legalCaptures=legal(captureMoves);
+  const legalAll=legal(allMoves);
+
+  if(legalAll.length===0){
+    // Stalemate or checkmate
+    const inChk=isInCheck('black',b);
+    if(inChk){endBattle('win');}else{setBStat('Stalemate! Draw — battle inconclusive.');setTimeout(()=>endBattle('draw'),1500);}
+    return;
+  }
+
+  // Pick move: prefer capturing king > high value captures > random
+  legalCaptures.sort((a,b)=>b.score-a.score);
+  const kingCapture=legalCaptures.find(m=>{const p=b[m.tr][m.tc];return p&&p.type==='K';});
+  // Choose move with a simple ELO-based bias: higher ELO prefers captures/best options
+  const elo=CHESS.botElo||1200;
+  const greed=Math.max(0,Math.min(1,(elo-800)/1200));
+  let chosen=null;
+  if(kingCapture) chosen=kingCapture;
+  else if(legalCaptures.length>0){
+    if(Math.random()<Math.min(0.95,greed+0.2)) chosen=legalCaptures[0];
+    else chosen=legalCaptures[Math.floor(Math.random()*legalCaptures.length)];
+  }else{
+    if(Math.random()<greed && legalAll.length>0) chosen=legalAll[Math.floor(Math.random()*legalAll.length)];
+    else chosen=legalAll[Math.floor(Math.random()*legalAll.length)];
+  }
+
+  // Use the shared move path so rules (en-passant, repetition, 50-move) are handled
+  doChessMove(chosen.fr, chosen.fc, chosen.tr, chosen.tc);
+}
+
+function checkBattleOver(){
+  const b=CHESS.board;
+  let wK=false,bK=false;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    if(b[r][c]?.type==='K')wK=true;
+    if(b[r][c]?.type==='k')bK=true;
+  }
+  if(!wK){endBattle('lose');return;}
+  if(!bK){endBattle('win');return;}
+
+  // Insufficient material: if only kings or only minor pieces remaining -> draw
+  let nonKingPieces=0, hasPawn=false, hasRookOrQueen=false;
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=b[r][c]; if(!p) continue; if(p.type.toUpperCase()==='K') continue;
+    nonKingPieces++;
+    if(p.type.toUpperCase()==='P') hasPawn=true;
+    if(p.type.toUpperCase()==='Q' || p.type.toUpperCase()==='R') hasRookOrQueen=true;
+  }
+  if(!hasPawn && !hasRookOrQueen && nonKingPieces<=2){setBStat('Insufficient material — Draw');setTimeout(()=>endBattle('draw'),700);return;}
+
+  // Check for checkmate
+  if(CHESS.turn==='white'){
+    const allW=[];
+    for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+      if(b[r][c]?.col==='white'){const mv=legalMovesAt(r,c);allW.push(...mv);}
+    }
+    if(allW.length===0){
+      if(isInCheck('white',b)){endBattle('lose');}
+      else{setBStat('Stalemate!');setTimeout(()=>endBattle('draw'),1500);}
+    }
+  }
+}
+
+// ── Legal moves (king-safety checked) ──
+function legalMovesAt(r,c){
+  const b=CHESS.board;const p=b[r][c];if(!p)return[];
+  const raw=rawMovesFor(r,c,b,p.col);
+  return raw.filter(m=>{
+    const nb=deepCloneBoard(b);
+    nb[m.r][m.c]=nb[r][c];nb[r][c]=null;
+    return !isInCheck(p.col,nb);
+  });
+}
+
+function rawMovesFor(r,c,board,color){
+  const p=board[r][c];if(!p)return[];
+  const moves=[];
+  const enemy=color==='white'?'black':'white';
+  const t=p.type.toUpperCase();
+
+  function add(nr,nc){
+    if(nr<0||nr>7||nc<0||nc>7)return false;
+    const tgt=board[nr][nc];
+    if(tgt&&tgt.col===color)return false;
+    moves.push({r:nr,c:nc});
+    return !tgt; // continue slide only if empty
+  }
+
+  function slide(drs,dcs){
+    for(let i=0;i<drs.length;i++){
+      let nr=r+drs[i],nc=c+dcs[i];
+      while(nr>=0&&nr<8&&nc>=0&&nc<8){if(!add(nr,nc))break;nr+=drs[i];nc+=dcs[i];}
+    }
+  }
+
+  switch(t){
+    case 'P':{
+      const dir=color==='white'?-1:1;
+      const startR=color==='white'?6:1;
+      // Single step forward
+      if(!board[r+dir]?.[c]){
+        moves.push({r:r+dir,c});
+        // Double step from starting rank
+        if(r===startR&&!board[r+2*dir]?.[c])moves.push({r:r+2*dir,c});
+      }
+      // Captures (including en-passant)
+      for(const dc of[-1,1]){
+        const nr=r+dir,nc=c+dc;
+        if(nr>=0&&nr<8&&nc>=0&&nc<8){
+          if(board[nr][nc]&&board[nr][nc].col!==color) moves.push({r:nr,c:nc});
+          // en-passant: target square may be empty but CHESS.enPassant marks capture square
+          if(!board[nr][nc] && CHESS.enPassant && CHESS.enPassant.r===nr && CHESS.enPassant.c===nc){
+            // ensure captured pawn exists behind the en-passant square
+            const capR = r; const capC = nc;
+            if(board[capR]&&board[capR][capC]&&board[capR][capC].type.toUpperCase()==='P'&&board[capR][capC].col!==color) moves.push({r:nr,c:nc,enPassant:true});
+          }
+        }
+      }
+      break;
+    }
+    case 'R':slide([-1,1,0,0],[0,0,-1,1]);break;
+    case 'B':slide([-1,-1,1,1],[-1,1,-1,1]);break;
+    case 'Q':slide([-1,1,0,0,-1,-1,1,1],[0,0,-1,1,-1,1,-1,1]);break;
+    case 'N':
+      for(const[dr,dc]of[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])add(r+dr,c+dc);
+      break;
+    case 'K':
+      for(const[dr,dc]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])add(r+dr,c+dc);
+      // Castling (simplified — just check if not moved and path clear)
+      if(!p.hasMoved){
+        if(!board[r][5]&&!board[r][6]&&board[r][7]&&!board[r][7].hasMoved)moves.push({r,c:6});
+        if(!board[r][3]&&!board[r][2]&&!board[r][1]&&board[r][0]&&!board[r][0].hasMoved)moves.push({r,c:2});
+      }
+      break;
+  }
+  return moves;
+}
+
+function isInCheck(color,board){
+  let kr=-1,kc=-1;
+  const kingType=color==='white'?'K':'k';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){if(board[r][c]?.type===kingType){kr=r;kc=c;break;}}
+  if(kr<0)return true; // King missing = in "check"
+  const enemy=color==='white'?'black':'white';
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=board[r][c];if(!p||p.col!==enemy)continue;
+    const raw=rawMovesFor(r,c,board,enemy);
+    if(raw.some(m=>m.r===kr&&m.c===kc))return true;
+  }
+  return false;
+}
+
+function deepCloneBoard(b){return b.map(row=>row.map(p=>p?{...p}:null));}
+
+function positionSignature(board,turn){
+  // Simple positional signature: piece placement, side to move, en-passant and castling availability
+  let s='';
+  for(let r=0;r<8;r++){
+    for(let c=0;c<8;c++){
+      const p=board[r][c];
+      s += p? (p.col[0]+p.type) : '.';
+    }
+    s += '/';
+  }
+  s += `|${turn}`;
+  // castling rights (presence of king & rooks that haven't moved)
+  const wk = board.flat().some(p=>p&&p.type==='K'&&p.col==='white');
+  const wrQ = board[7][0]&&board[7][0].type==='R'&&!board[7][0].hasMoved;
+  const wrK = board[7][7]&&board[7][7].type==='R'&&!board[7][7].hasMoved;
+  const bk = board.flat().some(p=>p&&p.type==='k'&&p.col==='black');
+  const brQ = board[0][0]&&board[0][0].type==='r'&&!board[0][0].hasMoved;
+  const brK = board[0][7]&&board[0][7].type==='r'&&!board[0][7].hasMoved;
+  s += `|C:${wk? (wrK? 'K':'')+(wrQ? 'Q':'') : ''}${bk? (brK? 'k':'')+(brQ? 'q':'') : ''}`;
+  if(CHESS.enPassant) s+=`|EP:${CHESS.enPassant.r},${CHESS.enPassant.c}`;
+  return s;
+}
+
+function endBattle(result){
+  setTimeout(()=>{
+    document.getElementById('battle-ov').classList.remove('show');
+    const att=CHESS.attacker,def=CHESS.defender;
+    CHESS.attacker=null;CHESS.defender=null;
+    if(result==='win'){
+      addLog(`⚔ Victory! ${PT[def?.type||'P'].n} defeated!`,'goo');
+      notify('Battle Won!','good');
+      if(def){
+        units=units.filter(u=>u.id!==def.id);
+        map[def.ty][def.tx].owner=0;
+        if(def.type==='K'){
+          // Eliminate faction's king
+          G.relations[def.faction]=-100;
+          addLog(`${FACTIONS[def.faction].n}'s King is slain! Their empire collapses!`,'gld');
+          G.prestige+=50;G.morale+=20;
+        }
+        capturedCities++;
+      }
+      if(att){att.hp=Math.max(1,Math.floor(att.hp*0.85));gainXP(att,30);}
+    }else if(result==='lose'){
+      addLog(`Defeat! Your forces are routed.`,'dan');
+      notify('Battle Lost!','danger');
+      if(att){
+        if(att.type==='K'){
+          addLog('Your King has fallen in battle!','dan');
+          units=units.filter(u=>u.id!==att.id);
+        }else{
+          att.hp=Math.max(1,Math.floor(att.hp*0.35));
+        }
+      }
+      G.morale-=15;G.stability-=8;G.warFatigue+=5;
+    }else{
+      addLog('Stalemate — both sides withdraw.','imp');
+    }
+    selectedUnit=null;validMoves=[];
+    updateUI();checkGameOver();
+  },400);
+}
+
+function retreatBattle(){
+  const att=CHESS.attacker;
+  document.getElementById('battle-ov').classList.remove('show');
+  CHESS.attacker=null;CHESS.defender=null;
+  if(att){att.hp=Math.max(1,Math.floor(att.hp*0.7));}
+  G.morale-=5;G.warFatigue+=2;
+  addLog('Retreat! Army takes 30% losses and withdraws.','dan');
+  selectedUnit=null;validMoves=[];updateUI();
+}
+
+function offerSurrender(){
+  showModal('White Flag','You offer surrender to the enemy commander.',
+    [{tx:'Accept terms (−20 gold, +5 stability, battle ends)',ef:'Diplomatic resolution',fn:()=>{
+      document.getElementById('battle-ov').classList.remove('show');
+      G.res.gold=Math.max(0,G.res.gold-20);G.stability+=5;
+      addLog('Surrender accepted. Battle ends peacefully.','imp');
+      selectedUnit=null;validMoves=[];updateUI();
+    }},{tx:'Continue Fighting',ef:'Back to battle',fn:()=>{document.getElementById('battle-ov').classList.add('show');}}]
+  );
+}
+
+function setBStat(msg){document.getElementById('battle-status').textContent=msg;}
+
+// ═══════════════════════════════════════════════════
+//  LOG / NOTIFY
+// ═══════════════════════════════════════════════════
+function addLog(msg,type=''){
+  logEntries.unshift({msg,type,turn:G.turn});
+  const log=document.getElementById('event-log');
+  log.innerHTML=logEntries.slice(0,40).map((e,i)=>{
+    const showTurn=i===0||logEntries[i-1]?.turn!==e.turn;
+    return `<div class="log-e ${e.type}">${showTurn?`<span class="log-turn">T${e.turn}</span>`:''}${e.msg}</div>`;
+  }).join('');
+}
+
+let ntTimer;
+function notify(msg,type=''){
+  const n=document.getElementById('notif');
+  n.textContent=msg;n.className='show'+(type?' '+type:'');
+  clearTimeout(ntTimer);ntTimer=setTimeout(()=>n.className='',2600);
+}
+
+// ═══════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════
+function switchTab(id){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id)?.classList.add('active');
+  // Find tab button by order
+  const tabs=['tech','diplo','spies','heroes'];
+  const idx=tabs.indexOf(id);
+  document.querySelectorAll('.tab')[idx]?.classList.add('active');
+  updateUI();
+}
+
+// ═══════════════════════════════════════════════════
+//  MODE
+// ═══════════════════════════════════════════════════
+function setMode(m){
+  mode=m;selectedUnit=null;validMoves=[];
+  document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn-'+m)?.classList.add('active');
+  draw();
+}
+
+// ═══════════════════════════════════════════════════
+//  MAP DRAG & MINIMAP
+// ═══════════════════════════════════════════════════
+function setupInteraction(){
+  const w=document.getElementById('map-canvas-wrap');
+  w.addEventListener('mousedown',e=>{isDragging=true;dragStart={x:e.clientX,y:e.clientY};camStart={x:camX,y:camY};});
+  w.addEventListener('mousemove',e=>{
+    if(!isDragging)return;
+    camX=camStart.x-(e.clientX-dragStart.x);camY=camStart.y-(e.clientY-dragStart.y);
+    camX=Math.max(0,Math.min(COLS*CELL-wrap.clientWidth,camX));
+    camY=Math.max(0,Math.min(ROWS*CELL-wrap.clientHeight,camY));
+    draw();
+  });
+  w.addEventListener('mouseup',e=>{
+    const moved=Math.abs(e.clientX-dragStart.x)>4||Math.abs(e.clientY-dragStart.y)>4;
+    isDragging=false;if(!moved)onMapClick(e);
+  });
+  w.addEventListener('mouseleave',()=>{isDragging=false;});
+  // Minimap click to pan
+  document.getElementById('minimap').addEventListener('click',e=>{
+    const rect=document.getElementById('minimap').getBoundingClientRect();
+    const mx=(e.clientX-rect.left)/120*COLS;
+    const my=(e.clientY-rect.top)/84*ROWS;
+    camX=Math.max(0,Math.min(COLS*CELL-wrap.clientWidth,(mx-0.5)*CELL));
+    camY=Math.max(0,Math.min(ROWS*CELL-wrap.clientHeight,(my-0.5)*CELL));
+    draw();
+  });
+}
+
+// ═══════════════════════════════════════════════════
+//  START GAME
+// ═══════════════════════════════════════════════════
+function startGame(){
+  // Read start options (map size, AI ELO)
+  const ms=document.getElementById('map-size')?.value||'20x14';
+  const be=parseInt(document.getElementById('bot-elo')?.value||'1200',10)||1200;
+  if(ms==='20x14'){COLS=20;ROWS=14;}
+  else if(ms==='12x8'){COLS=12;ROWS=8;}
+  else if(ms==='30x20'){COLS=30;ROWS=20;}
+  else if(ms==='random'){COLS=10+Math.floor(Math.random()*41);ROWS=6+Math.floor(Math.random()*25);} // random 10..50 x 6..30
+  else if(ms==='endless'){COLS=80;ROWS=40;}
+
+  CHESS.botElo=be;
+
+  document.getElementById('title-screen').classList.remove('active');
+  document.getElementById('game-screen').classList.add('active');
+  canvas=document.getElementById('map-canvas');
+  ctx=canvas.getContext('2d');
+  mmCanvas=document.getElementById('minimap-canvas');
+  mmCtx=mmCanvas.getContext('2d');
+  wrap=document.getElementById('map-canvas-wrap');
+
+  initState();genMap();initUnits();setupInteraction();
+
+  addLog('The Iron Throne rises. Your dynasty begins.','gld');
+  addLog('Manage 7 resources. Research 15 technologies. Command chess armies.','imp');
+  addLog('If your King falls — all is lost.','dan');
+
+  // Tab init
+  updateUI();
+}
+
+function switchTab(tabId, clickedTabEl) {
+  // Hide all tab contents
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  // Show the matching selected content
+  const targetContent = document.getElementById('tab-' + tabId);
+  if (targetContent) targetContent.classList.add('active');
+
+  // Remove highlight styling from previous tab headers
+  if (clickedTabEl) {
+    document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+    clickedTabEl.classList.add('active');
+  }
+
+  // Center on capital
+  setTimeout(()=>{
+    // center on player's capital if available
+    const capTile = map.flat().find(c=>c.owner===0 && c.type===T.CAPITAL);
+    if(capTile){ camX=Math.max(0,capTile.x*CELL-wrap.clientWidth/2); camY=Math.max(0,capTile.y*CELL-wrap.clientHeight/2); }
+    else { camX=Math.max(0,3*CELL-wrap.clientWidth/2); camY=Math.max(0,7*CELL-wrap.clientHeight/2); }
+    draw();
+  },50);
+
+  setTimeout(()=>{
+    showModal('⚔ The Age of Iron','You are sovereign of the Iron Throne. Four rival factions encircle your lands:\n\n• Crimson Pact — Aggressive warlords to the northeast\n• Azure League — Wealthy merchants to the east\n• Verdant Order — Nature zealots to the south\n• Shadow Cult — Mysterious sorcerers to the southwest\n\nManage gold, food, iron, wood, stone, science and population. Research technologies. Recruit heroes. Send spies. Cast spells.\n\nWhen your armies clash, battles resolve on a chess board. Your King is captured — your empire falls.',
+      [{tx:'Begin the Conquest',ef:'Good luck, Sovereign',fn:()=>{}}]
+    );
+  },300);
+}
+</script>
+</body>
+</html>
